@@ -467,3 +467,66 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
 - [ ] Test 5
 - [ ] Test 6
 - [ ] Test 7
+
+---
+
+## 6.3: Yönetici kategori adını değiştirir
+
+- Commit'ler (eskiden yeniye):
+  - `e4c88bc feat(category): add rename conflict check`
+  - `d5e88ec feat(category): add category rename to service`
+  - `c19dfd8 feat(category): add admin category rename endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 6.2 testleri yapılmış olmalı ("Spor" kategorisi var). `Send-Login`, `Send-Get`
+  ve `Send-Json` aynı PowerShell penceresinde tanımlı olmalı.
+
+### Hazırlık
+Admin olarak giriş yap ve id'leri öğren:
+```powershell
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+Send-Get 'http://localhost:8080/api/categories'
+```
+- Beklenen: listede "Spor" ve "Afet". Aşağıdaki komutlarda `9` yerine Spor'un, `7` yerine
+  Afet'in `id` değerini yaz (seed sırasına göre büyük ihtimalle bunlar).
+
+### Testler
+1. **Başarılı ad değişikliği**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/admin/categories/9' @{ name='Spor ve Sağlık' }
+   ```
+   - Beklenen: `STATUS 200`, `{"id":9,"name":"Spor ve Sağlık"}` (id aynı kaldı).
+2. **Kendi adının harf büyüklüğünü düzeltme**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/admin/categories/7' @{ name='afet' }
+   Send-Json Put 'http://localhost:8080/api/admin/categories/7' @{ name='Afet' }
+   ```
+   - Beklenen: ikisi de `STATUS 200`; kategori kendi adıyla çakışmış sayılmaz.
+3. **Başka kategorinin adı**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/admin/categories/9' @{ name='eğitim' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kategori zaten mevcut"}`
+4. **Olmayan kategori**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/admin/categories/9999' @{ name='Yok' }
+   ```
+   - Beklenen: `STATUS 404`, `{"message":"Kategori bulunamadı"}`
+5. **Boş ad**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/admin/categories/9' @{ name='' }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Kategori adı boş olamaz"}`
+6. **Gönüllü token'ı ile**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Put 'http://localhost:8080/api/admin/categories/9' @{ name='Deneme' }
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
