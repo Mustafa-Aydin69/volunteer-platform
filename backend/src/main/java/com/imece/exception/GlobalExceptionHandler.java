@@ -11,6 +11,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 // Translates exceptions thrown anywhere below the controllers into the { "message" } body,
 // so controllers and services never build error responses themselves.
@@ -37,6 +38,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiErrorResponse> handleUnreadableBody(HttpMessageNotReadableException ex) {
         return build(HttpStatus.BAD_REQUEST, "İstek gövdesi okunamadı");
+    }
+
+    // A path or query value of the wrong type, e.g. /categories/abc for a Long id.
+    // Not one of Spring's ErrorResponse types, so without this it would fall through to 500.
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return build(HttpStatus.BAD_REQUEST, "Geçersiz istek");
     }
 
     @ExceptionHandler(Exception.class)

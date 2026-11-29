@@ -341,3 +341,276 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 6.1: Kategori listesi (herkese açık)
+
+- Commit'ler (eskiden yeniye):
+  - `0c4eff9 feat(category): add sorted category query`
+  - `9a88cb1 feat(category): add category response dto`
+  - `7188dfc feat(category): add category listing service`
+  - `d5d0434 feat(category): add public category list endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Faz 3'teki `Send-Get` fonksiyonu aynı PowerShell penceresinde tanımlı olmalı.
+
+### Testler
+1. **Token olmadan liste**
+   ```powershell
+   $global:token = ''
+   Send-Get 'http://localhost:8080/api/categories'
+   ```
+   - Beklenen: `STATUS 200` ve 8 kategori, her birinde `id` ve `name`.
+     Sıra: Afet, Çevre, Eğitim, Hayvanlar, Kültür-Sanat, Sağlık, Sosyal Yardım,
+     Yaşlı ve Engelli Desteği. ("Çevre" "Eğitim"den önce gelmeli; sonda çıkarsa
+     MySQL sütun sıralaması farklı demektir, bana haber ver.)
+2. **Bozuk token ile liste**
+   ```powershell
+   $global:token = 'abc'
+   Send-Get 'http://localhost:8080/api/categories'
+   ```
+   - Beklenen: yine `STATUS 200` ve aynı liste. Herkese açık adreste geçersiz token
+     isteği engellemez; kullanıcı sadece "giriş yapmamış" sayılır.
+3. **Swagger'da görünüyor mu?** `http://localhost:8080/swagger-ui.html` sayfasını yenile.
+   - Beklenen: `category-controller` grubu ve içinde `GET /api/categories`.
+     **Try it out** → **Execute** → `Code 200` ve aynı 8 kategori.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+
+---
+
+## 6.2: Yönetici kategori ekler
+
+- Commit'ler (eskiden yeniye):
+  - `de2bf15 feat(category): add category request dto`
+  - `535a2a2 feat(category): add duplicate name check`
+  - `d2e8bc6 feat(category): add category creation to service`
+  - `99be00f feat(category): add admin category creation endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Faz 3'teki `Send-Login` aynı PowerShell penceresinde tanımlı olmalı.
+
+### Hazırlık
+Aynı pencereye şu fonksiyonu yapıştırıp Enter'a bas. `$global:token` ile POST, PUT ve
+DELETE isteği atar; 6.3 ve 6.4'te de kullanılacak.
+```powershell
+function Send-Json($method, $url, $body) {
+    $params = @{ Uri = $url; Method = $method; UseBasicParsing = $true
+                 Headers = @{ Authorization = "Bearer $global:token" } }
+    if ($body) {
+        $params.ContentType = 'application/json; charset=utf-8'
+        $params.Body = [Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json))
+    }
+    try {
+        $r = Invoke-WebRequest @params
+        "STATUS " + $r.StatusCode; $r.Content
+    } catch {
+        "STATUS " + [int]$_.Exception.Response.StatusCode; $_.ErrorDetails.Message
+    }
+}
+```
+- Beklenen: hiçbir çıktı yok.
+
+Admin olarak giriş yap. E-posta ve şifre, IntelliJ'de `ADMIN_EMAIL` ve `ADMIN_PASSWORD`
+ortam değişkenlerine yazdığın değerler:
+```powershell
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+```
+- Beklenen: `STATUS 200`, `user.role` = `ADMIN`.
+
+### Testler
+1. **Başarılı ekleme**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='  Spor  ' }
+   ```
+   - Beklenen: `STATUS 201`, `{"id":9,"name":"Spor"}` (baştaki ve sondaki boşluklar silinmiş).
+2. **Aynı ad (farklı harf büyüklüğü)**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='çevre' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kategori zaten mevcut"}`
+3. **Boş ad**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='   ' }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"name: Kategori adı boş olamaz"}`
+4. **Çok uzun ad**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name=('a' * 81) }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"name: Kategori adı en fazla 80 karakter olabilir"}`
+5. **Gönüllü token'ı ile**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='Deneme' }
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+6. **Token olmadan**
+   ```powershell
+   $global:token = ''
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='Deneme' }
+   ```
+   - Beklenen: `STATUS 401`, `{"message":"Giriş yapmanız gerekiyor"}`
+7. **Liste güncellendi mi?**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/categories'
+   ```
+   - Beklenen: 9 kategori, "Spor" "Sosyal Yardım"dan sonra. "Deneme" listede **yok**.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+
+---
+
+## 6.3: Yönetici kategori adını değiştirir
+
+- Commit'ler (eskiden yeniye):
+  - `e4c88bc feat(category): add rename conflict check`
+  - `d5e88ec feat(category): add category rename to service`
+  - `c19dfd8 feat(category): add admin category rename endpoint`
+  - `049dc27 fix(api): return 400 for path values of the wrong type`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 6.2 testleri yapılmış olmalı ("Spor" kategorisi var). `Send-Login`, `Send-Get`
+  ve `Send-Json` aynı PowerShell penceresinde tanımlı olmalı.
+
+### Hazırlık
+Admin olarak giriş yap ve id'leri öğren:
+```powershell
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+Send-Get 'http://localhost:8080/api/categories'
+```
+- Beklenen: listede "Spor" ve "Afet". Aşağıdaki komutlarda `9` yerine Spor'un, `7` yerine
+  Afet'in `id` değerini yaz (seed sırasına göre büyük ihtimalle bunlar).
+
+### Testler
+1. **Başarılı ad değişikliği**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/admin/categories/9' @{ name='Spor ve Sağlık' }
+   ```
+   - Beklenen: `STATUS 200`, `{"id":9,"name":"Spor ve Sağlık"}` (id aynı kaldı).
+2. **Kendi adının harf büyüklüğünü düzeltme**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/admin/categories/7' @{ name='afet' }
+   Send-Json Put 'http://localhost:8080/api/admin/categories/7' @{ name='Afet' }
+   ```
+   - Beklenen: ikisi de `STATUS 200`; kategori kendi adıyla çakışmış sayılmaz.
+3. **Başka kategorinin adı**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/admin/categories/9' @{ name='eğitim' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kategori zaten mevcut"}`
+4. **Olmayan kategori**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/admin/categories/9999' @{ name='Yok' }
+   ```
+   - Beklenen: `STATUS 404`, `{"message":"Kategori bulunamadı"}`
+5. **Boş ad**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/admin/categories/9' @{ name='' }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"name: Kategori adı boş olamaz"}`
+6. **Gönüllü token'ı ile**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Put 'http://localhost:8080/api/admin/categories/9' @{ name='Deneme' }
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+7. **Sayı olmayan id**
+   ```powershell
+   Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+   Send-Json Put 'http://localhost:8080/api/admin/categories/abc' @{ name='Deneme' }
+   ```
+   - Beklenen (ikinci komut): `STATUS 400`, `{"message":"Geçersiz istek"}`.
+     IntelliJ konsolunda `Unexpected error` logu **çıkmamalı**.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+
+---
+
+## 6.4: Yönetici kategori siler
+
+- Commit'ler (eskiden yeniye):
+  - `a65b5f5 feat(project): add project repository with category usage check`
+  - `4442d5d feat(category): add category deletion to service`
+  - `ca22015 feat(category): add admin category deletion endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 6.3 testleri yapılmış olmalı ("Spor ve Sağlık" kategorisi var). Faz 2'deki
+  `yesiladim@test.com` kuruluşu kayıtlı olmalı. `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+```
+- Beklenen: `STATUS 200`, `user.role` = `ADMIN`. Aşağıda `9` yerine "Spor ve Sağlık"ın,
+  `7` yerine "Afet"in `id` değerini yaz (6.3'teki gibi).
+
+### Testler
+1. **Kullanılmayan kategoriyi silme**
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/9'
+   ```
+   - Beklenen: `STATUS 204` ve boş gövde.
+2. **Silinen kategori tekrar silinemez**
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/9'
+   ```
+   - Beklenen: `STATUS 404`, `{"message":"Kategori bulunamadı"}`
+3. **Projede kullanılan kategori silinemez.** Proje ekleme endpoint'i henüz yok, o yüzden
+   deneme projesini MySQL Workbench'te elle ekle (Query sekmesine yapıştır →
+   şimşek simgesi **Execute**):
+   ```sql
+   INSERT INTO imece.projects
+     (organization_id, category_id, title, description, city, address,
+      start_date, end_date, quota, status, created_at)
+   VALUES
+     ((SELECT o.id FROM imece.organizations o JOIN imece.users u ON u.id = o.user_id
+       WHERE u.email = 'yesiladim@test.com'),
+      7, 'Deneme Projesi', 'Silme testi', 'İstanbul', 'Test adresi',
+      '2026-12-20', '2026-12-20', 10, 'DRAFT', NOW());
+   ```
+   - Beklenen (Workbench altındaki Output): `1 row(s) affected`.
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/7'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kategori projelerde kullanıldığı için silinemez"}`
+   - Temizlik (Workbench): `DELETE FROM imece.projects WHERE title = 'Deneme Projesi';`
+     → `1 row(s) affected`.
+4. **Sayı olmayan id**
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/abc'
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Geçersiz istek"}`
+5. **Gönüllü token'ı ile**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/7'
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+6. **Son liste**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/categories'
+   ```
+   - Beklenen: başlangıçtaki 8 kategori; "Afet" duruyor, "Spor ve Sağlık" yok.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
