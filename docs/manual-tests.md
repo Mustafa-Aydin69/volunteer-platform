@@ -614,3 +614,67 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 7.1: Yönetici kuruluşları listeler
+
+- Commit'ler (eskiden yeniye):
+  - `de6b637 feat(organization): add organization listing queries`
+  - `41de332 feat(organization): add organization response dto`
+  - `1cc62c6 feat(organization): add organization listing service`
+  - `4dde6e8 feat(organization): add admin organization list endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Faz 2'deki `Send-Register`, Faz 3'teki `Send-Login`/`Send-Get` aynı PowerShell
+  penceresinde tanımlı olmalı.
+
+### Hazırlık
+7.3'te reddetmek için ikinci bir kuruluş kaydet:
+```powershell
+Send-Register @{ fullName='Can Arslan'; email='mavipati@test.com'; password='sifre1234'; city='Ankara'; role='ORGANIZATION'; organizationName='Mavi Pati'; organizationDescription='Sokak hayvanları' }
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+```
+- Beklenen: önce `STATUS 201`, sonra `STATUS 200` ve `user.role` = `ADMIN`.
+
+### Testler
+1. **Filtresiz liste**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/organizations'
+   ```
+   - Beklenen: `STATUS 200`, iki kuruluş, eskisi üstte: önce "Yeşil Adım Derneği"
+     (`contactName` = Ahmet Kaya, `contactEmail` = yesiladim@test.com, `city` = İstanbul),
+     sonra "Mavi Pati". İkisinde de `status` = `PENDING`, `rejectionReason` = `null`.
+2. **Sadece bekleyenler**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+   ```
+   - Beklenen: aynı iki kuruluş.
+3. **Sonuç olmayan filtre**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=APPROVED'
+   ```
+   - Beklenen: `STATUS 200` ve boş liste `[]` (henüz onaylı kuruluş yok).
+4. **Geçersiz durum**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=XYZ'
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Geçersiz istek"}`. Küçük harfle `pending` de 400
+     döner; değerler büyük harfle yazılır.
+5. **Tek sorgu (N+1 yok)**: IntelliJ'in **Run** panelinde 1. testten sonra çıkan SQL'e bak.
+   - Beklenen: `from organizations ... join users ...` içeren **tek** bir `select`.
+     Her kuruluş için ayrı bir `select ... from users` satırı **olmamalı**.
+     (SQL görünmüyorsa sorun değil, bu testi atla ve bana söyle.)
+6. **STK token'ı ile**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/admin/organizations'
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
