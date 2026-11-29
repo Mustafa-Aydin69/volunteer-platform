@@ -1,6 +1,7 @@
 package com.imece.service;
 
 import com.imece.dto.OrganizationResponse;
+import com.imece.dto.RejectRequest;
 import com.imece.entity.Organization;
 import com.imece.entity.enums.OrganizationStatus;
 import com.imece.exception.ApiException;
@@ -8,6 +9,7 @@ import com.imece.repository.OrganizationRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 
@@ -36,6 +38,19 @@ public class OrganizationService {
         Organization organization = findPending(id);
         organization.setStatus(OrganizationStatus.APPROVED);
         organization.setRejectionReason(null);
+        return OrganizationResponse.from(organization);
+    }
+
+    // The body is optional, so request can be null; a blank reason is stored as null so the
+    // frontend only has to check one "no reason" case.
+    @Transactional
+    public OrganizationResponse reject(Long id, RejectRequest request) {
+        Organization organization = findPending(id);
+        String reason = request == null || !StringUtils.hasText(request.reason())
+                ? null
+                : request.reason().trim();
+        organization.setStatus(OrganizationStatus.REJECTED);
+        organization.setRejectionReason(reason);
         return OrganizationResponse.from(organization);
     }
 
