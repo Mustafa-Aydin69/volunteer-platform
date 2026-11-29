@@ -341,3 +341,41 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 6.1: Kategori listesi (herkese açık)
+
+- Commit'ler (eskiden yeniye):
+  - `0c4eff9 feat(category): add sorted category query`
+  - `9a88cb1 feat(category): add category response dto`
+  - `7188dfc feat(category): add category listing service`
+  - `d5d0434 feat(category): add public category list endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Faz 3'teki `Send-Get` fonksiyonu aynı PowerShell penceresinde tanımlı olmalı.
+
+### Testler
+1. **Token olmadan liste**
+   ```powershell
+   $global:token = ''
+   Send-Get 'http://localhost:8080/api/categories'
+   ```
+   - Beklenen: `STATUS 200` ve 8 kategori, her birinde `id` ve `name`.
+     Sıra: Afet, Çevre, Eğitim, Hayvanlar, Kültür-Sanat, Sağlık, Sosyal Yardım,
+     Yaşlı ve Engelli Desteği. ("Çevre" "Eğitim"den önce gelmeli; sonda çıkarsa
+     MySQL sütun sıralaması farklı demektir, bana haber ver.)
+2. **Bozuk token ile liste**
+   ```powershell
+   $global:token = 'abc'
+   Send-Get 'http://localhost:8080/api/categories'
+   ```
+   - Beklenen: yine `STATUS 200` ve aynı liste. Herkese açık adreste geçersiz token
+     isteği engellemez; kullanıcı sadece "giriş yapmamış" sayılır.
+3. **Swagger'da görünüyor mu?** `http://localhost:8080/swagger-ui.html` sayfasını yenile.
+   - Beklenen: `category-controller` grubu ve içinde `GET /api/categories`.
+     **Try it out** → **Execute** → `Code 200` ve aynı 8 kategori.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
