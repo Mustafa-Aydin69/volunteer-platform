@@ -435,12 +435,12 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
    ```powershell
    Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='   ' }
    ```
-   - Beklenen: `STATUS 400`, `{"message":"Kategori adı boş olamaz"}`
+   - Beklenen: `STATUS 400`, `{"message":"name: Kategori adı boş olamaz"}`
 4. **Çok uzun ad**
    ```powershell
    Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name=('a' * 81) }
    ```
-   - Beklenen: `STATUS 400`, `{"message":"Kategori adı en fazla 80 karakter olabilir"}`
+   - Beklenen: `STATUS 400`, `{"message":"name: Kategori adı en fazla 80 karakter olabilir"}`
 5. **Gönüllü token'ı ile**
    ```powershell
    Send-Login @{ email='elif@test.com'; password='sifre1234' }
@@ -476,6 +476,7 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
   - `e4c88bc feat(category): add rename conflict check`
   - `d5e88ec feat(category): add category rename to service`
   - `c19dfd8 feat(category): add admin category rename endpoint`
+  - `049dc27 fix(api): return 400 for path values of the wrong type`
 - Durum: ⏳ Bekliyor
 - Ön koşul: 6.2 testleri yapılmış olmalı ("Spor" kategorisi var). `Send-Login`, `Send-Get`
   ve `Send-Json` aynı PowerShell penceresinde tanımlı olmalı.
@@ -515,13 +516,20 @@ Send-Get 'http://localhost:8080/api/categories'
    ```powershell
    Send-Json Put 'http://localhost:8080/api/admin/categories/9' @{ name='' }
    ```
-   - Beklenen: `STATUS 400`, `{"message":"Kategori adı boş olamaz"}`
+   - Beklenen: `STATUS 400`, `{"message":"name: Kategori adı boş olamaz"}`
 6. **Gönüllü token'ı ile**
    ```powershell
    Send-Login @{ email='elif@test.com'; password='sifre1234' }
    Send-Json Put 'http://localhost:8080/api/admin/categories/9' @{ name='Deneme' }
    ```
    - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+7. **Sayı olmayan id**
+   ```powershell
+   Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+   Send-Json Put 'http://localhost:8080/api/admin/categories/abc' @{ name='Deneme' }
+   ```
+   - Beklenen (ikinci komut): `STATUS 400`, `{"message":"Geçersiz istek"}`.
+     IntelliJ konsolunda `Unexpected error` logu **çıkmamalı**.
 
 ### Sonuç
 - [ ] Test 1
@@ -530,3 +538,4 @@ Send-Get 'http://localhost:8080/api/categories'
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+- [ ] Test 7
