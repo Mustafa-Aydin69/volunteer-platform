@@ -1,0 +1,30 @@
+package com.imece.controller;
+
+import com.imece.dto.OrganizationResponse;
+import com.imece.entity.enums.OrganizationStatus;
+import com.imece.service.OrganizationService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+// Admin-only through the /api/admin/** rule in SecurityConfig.
+@RestController
+@RequestMapping("/api/admin/organizations")
+public class AdminOrganizationController {
+
+    private final OrganizationService organizationService;
+
+    public AdminOrganizationController(OrganizationService organizationService) {
+        this.organizationService = organizationService;
+    }
+
+    // Spring converts "PENDING" to the enum; an unknown value is answered with 400
+    // by the type mismatch handler in GlobalExceptionHandler.
+    @GetMapping
+    public List<OrganizationResponse> list(@RequestParam(required = false) OrganizationStatus status) {
+        return organizationService.getAll(status);
+    }
+}
