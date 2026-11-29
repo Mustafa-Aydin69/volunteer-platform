@@ -36,4 +36,18 @@ public class CategoryService {
         }
         return CategoryResponse.from(categoryRepository.save(new Category(name)));
     }
+
+    @Transactional
+    public CategoryResponse update(Long id, CategoryRequest request) {
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Kategori bulunamadı"));
+        String name = request.name().trim();
+        if (categoryRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bu kategori zaten mevcut");
+        }
+        // No save() needed: the entity is managed inside this transaction, so Hibernate
+        // writes the change on commit. Projects follow automatically, they reference the id.
+        category.setName(name);
+        return CategoryResponse.from(category);
+    }
 }
