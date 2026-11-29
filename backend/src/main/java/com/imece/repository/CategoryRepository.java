@@ -10,4 +10,8 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
     // Sorted by the database, so the order follows the column collation (MySQL's default
     // utf8mb4 collation keeps "Çevre" next to "C", which Java's String order would not).
     List<Category> findAllByOrderByNameAsc();
+
+    // Case-insensitive so "çevre" is caught as a duplicate of "Çevre" with a clear 409,
+    // instead of depending on how the column collation treats the unique index.
+    boolean existsByNameIgnoreCase(String name);
 }
