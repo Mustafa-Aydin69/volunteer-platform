@@ -4,6 +4,8 @@ import com.imece.dto.OrganizationResponse;
 import com.imece.entity.enums.OrganizationStatus;
 import com.imece.service.OrganizationService;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,5 +28,11 @@ public class AdminOrganizationController {
     @GetMapping
     public List<OrganizationResponse> list(@RequestParam(required = false) OrganizationStatus status) {
         return organizationService.getAll(status);
+    }
+
+    // PATCH, not PUT: only the status changes, the rest of the organization stays as it is.
+    @PatchMapping("/{id}/approve")
+    public OrganizationResponse approve(@PathVariable Long id) {
+        return organizationService.approve(id);
     }
 }
