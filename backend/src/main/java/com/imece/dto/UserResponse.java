@@ -14,7 +14,9 @@ public record UserResponse(
         Role role,
         String city,
         // Only filled for organizations; the frontend shows the approval state from it.
-        OrganizationStatus organizationStatus
+        OrganizationStatus organizationStatus,
+        // Shown to a rejected organization in its panel; null otherwise.
+        String rejectionReason
 ) {
 
     public static UserResponse from(User user, Organization organization) {
@@ -24,7 +26,8 @@ public record UserResponse(
                 user.getEmail(),
                 user.getRole(),
                 user.getCity(),
-                organization == null ? null : organization.getStatus()
+                organization == null ? null : organization.getStatus(),
+                organization == null ? null : organization.getRejectionReason()
         );
     }
 }
