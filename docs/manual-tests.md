@@ -660,10 +660,14 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
    ```
    - Beklenen: `STATUS 400`, `{"message":"Geçersiz istek"}`. Küçük harfle `pending` de 400
      döner; değerler büyük harfle yazılır.
-5. **Tek sorgu (N+1 yok)**: IntelliJ'in **Run** panelinde 1. testten sonra çıkan SQL'e bak.
-   - Beklenen: `from organizations ... join users ...` içeren **tek** bir `select`.
-     Her kuruluş için ayrı bir `select ... from users` satırı **olmamalı**.
-     (SQL görünmüyorsa sorun değil, bu testi atla ve bana söyle.)
+5. **Tek sorgu (N+1 yok)**: SQL logu varsayılan olarak kapalı; geçici olarak aç.
+   IntelliJ'de **Run > Edit Configurations...** → `ImeceApplication-local` →
+   **Environment variables** sonuna `;SPRING_JPA_SHOW_SQL=true` ekle → **Apply** → **OK** →
+   uygulamayı yeniden başlat → admin olarak tekrar `Send-Login` yap → 1. testi tekrar çalıştır.
+   - Beklenen: **Run** panelinde `Hibernate:` ile başlayan, içinde `organizations` ve
+     `join users` geçen **tek** bir `select`. Her kuruluş için ayrı bir `from users`
+     sorgusu **olmamalı**.
+   - Sonra `;SPRING_JPA_SHOW_SQL=true` kısmını sil → **Apply** → **OK** → yeniden başlat.
 6. **STK token'ı ile**
    ```powershell
    Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
