@@ -379,3 +379,91 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
 - [ ] Test 1
 - [ ] Test 2
 - [ ] Test 3
+
+---
+
+## 6.2: Yönetici kategori ekler
+
+- Commit'ler (eskiden yeniye):
+  - `de2bf15 feat(category): add category request dto`
+  - `535a2a2 feat(category): add duplicate name check`
+  - `d2e8bc6 feat(category): add category creation to service`
+  - `99be00f feat(category): add admin category creation endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Faz 3'teki `Send-Login` aynı PowerShell penceresinde tanımlı olmalı.
+
+### Hazırlık
+Aynı pencereye şu fonksiyonu yapıştırıp Enter'a bas. `$global:token` ile POST, PUT ve
+DELETE isteği atar; 6.3 ve 6.4'te de kullanılacak.
+```powershell
+function Send-Json($method, $url, $body) {
+    $params = @{ Uri = $url; Method = $method; UseBasicParsing = $true
+                 Headers = @{ Authorization = "Bearer $global:token" } }
+    if ($body) {
+        $params.ContentType = 'application/json; charset=utf-8'
+        $params.Body = [Text.Encoding]::UTF8.GetBytes(($body | ConvertTo-Json))
+    }
+    try {
+        $r = Invoke-WebRequest @params
+        "STATUS " + $r.StatusCode; $r.Content
+    } catch {
+        "STATUS " + [int]$_.Exception.Response.StatusCode; $_.ErrorDetails.Message
+    }
+}
+```
+- Beklenen: hiçbir çıktı yok.
+
+Admin olarak giriş yap. E-posta ve şifre, IntelliJ'de `ADMIN_EMAIL` ve `ADMIN_PASSWORD`
+ortam değişkenlerine yazdığın değerler:
+```powershell
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+```
+- Beklenen: `STATUS 200`, `user.role` = `ADMIN`.
+
+### Testler
+1. **Başarılı ekleme**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='  Spor  ' }
+   ```
+   - Beklenen: `STATUS 201`, `{"id":9,"name":"Spor"}` (baştaki ve sondaki boşluklar silinmiş).
+2. **Aynı ad (farklı harf büyüklüğü)**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='çevre' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kategori zaten mevcut"}`
+3. **Boş ad**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='   ' }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Kategori adı boş olamaz"}`
+4. **Çok uzun ad**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name=('a' * 81) }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Kategori adı en fazla 80 karakter olabilir"}`
+5. **Gönüllü token'ı ile**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='Deneme' }
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+6. **Token olmadan**
+   ```powershell
+   $global:token = ''
+   Send-Json Post 'http://localhost:8080/api/admin/categories' @{ name='Deneme' }
+   ```
+   - Beklenen: `STATUS 401`, `{"message":"Giriş yapmanız gerekiyor"}`
+7. **Liste güncellendi mi?**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/categories'
+   ```
+   - Beklenen: 9 kategori, "Spor" "Sosyal Yardım"dan sonra. "Deneme" listede **yok**.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
