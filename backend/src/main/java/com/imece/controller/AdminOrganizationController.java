@@ -1,11 +1,14 @@
 package com.imece.controller;
 
 import com.imece.dto.OrganizationResponse;
+import com.imece.dto.RejectRequest;
 import com.imece.entity.enums.OrganizationStatus;
 import com.imece.service.OrganizationService;
+import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -34,5 +37,12 @@ public class AdminOrganizationController {
     @PatchMapping("/{id}/approve")
     public OrganizationResponse approve(@PathVariable Long id) {
         return organizationService.approve(id);
+    }
+
+    // required = false: the reason is optional, so an empty body is a valid request.
+    @PatchMapping("/{id}/reject")
+    public OrganizationResponse reject(@PathVariable Long id,
+                                       @Valid @RequestBody(required = false) RejectRequest request) {
+        return organizationService.reject(id, request);
     }
 }
