@@ -3,5 +3,11 @@ package com.imece.repository;
 import com.imece.entity.Category;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
+
 public interface CategoryRepository extends JpaRepository<Category, Long> {
+
+    // Sorted by the database, so the order follows the column collation (MySQL's default
+    // utf8mb4 collation keeps "Çevre" next to "C", which Java's String order would not).
+    List<Category> findAllByOrderByNameAsc();
 }
