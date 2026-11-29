@@ -5,6 +5,7 @@ import com.imece.dto.CategoryResponse;
 import com.imece.entity.Category;
 import com.imece.exception.ApiException;
 import com.imece.repository.CategoryRepository;
+import com.imece.repository.ProjectRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,9 +16,11 @@ import java.util.List;
 public class CategoryService {
 
     private final CategoryRepository categoryRepository;
+    private final ProjectRepository projectRepository;
 
-    public CategoryService(CategoryRepository categoryRepository) {
+    public CategoryService(CategoryRepository categoryRepository, ProjectRepository projectRepository) {
         this.categoryRepository = categoryRepository;
+        this.projectRepository = projectRepository;
     }
 
     @Transactional(readOnly = true)
@@ -49,5 +52,19 @@ public class CategoryService {
         // writes the change on commit. Projects follow automatically, they reference the id.
         category.setName(name);
         return CategoryResponse.from(category);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        if (!categoryRepository.existsById(id)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Kategori bulunamadı");
+        }
+        // Checked up front: the foreign key would also block it, but as a 500 with no
+        // explanation for the admin.
+        if (projectRepository.existsByCategoryId(id)) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Bu kategori projelerde kullanıldığı için silinemez");
+        }
+        categoryRepository.deleteById(id);
     }
 }
