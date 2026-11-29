@@ -539,3 +539,78 @@ Send-Get 'http://localhost:8080/api/categories'
 - [ ] Test 5
 - [ ] Test 6
 - [ ] Test 7
+
+---
+
+## 6.4: Yönetici kategori siler
+
+- Commit'ler (eskiden yeniye):
+  - `a65b5f5 feat(project): add project repository with category usage check`
+  - `4442d5d feat(category): add category deletion to service`
+  - `ca22015 feat(category): add admin category deletion endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 6.3 testleri yapılmış olmalı ("Spor ve Sağlık" kategorisi var). Faz 2'deki
+  `yesiladim@test.com` kuruluşu kayıtlı olmalı. `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+```
+- Beklenen: `STATUS 200`, `user.role` = `ADMIN`. Aşağıda `9` yerine "Spor ve Sağlık"ın,
+  `7` yerine "Afet"in `id` değerini yaz (6.3'teki gibi).
+
+### Testler
+1. **Kullanılmayan kategoriyi silme**
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/9'
+   ```
+   - Beklenen: `STATUS 204` ve boş gövde.
+2. **Silinen kategori tekrar silinemez**
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/9'
+   ```
+   - Beklenen: `STATUS 404`, `{"message":"Kategori bulunamadı"}`
+3. **Projede kullanılan kategori silinemez.** Proje ekleme endpoint'i henüz yok, o yüzden
+   deneme projesini MySQL Workbench'te elle ekle (Query sekmesine yapıştır →
+   şimşek simgesi **Execute**):
+   ```sql
+   INSERT INTO imece.projects
+     (organization_id, category_id, title, description, city, address,
+      start_date, end_date, quota, status, created_at)
+   VALUES
+     ((SELECT o.id FROM imece.organizations o JOIN imece.users u ON u.id = o.user_id
+       WHERE u.email = 'yesiladim@test.com'),
+      7, 'Deneme Projesi', 'Silme testi', 'İstanbul', 'Test adresi',
+      '2026-12-20', '2026-12-20', 10, 'DRAFT', NOW());
+   ```
+   - Beklenen (Workbench altındaki Output): `1 row(s) affected`.
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/7'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kategori projelerde kullanıldığı için silinemez"}`
+   - Temizlik (Workbench): `DELETE FROM imece.projects WHERE title = 'Deneme Projesi';`
+     → `1 row(s) affected`.
+4. **Sayı olmayan id**
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/abc'
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Geçersiz istek"}`
+5. **Gönüllü token'ı ile**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/7'
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+6. **Son liste**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/categories'
+   ```
+   - Beklenen: başlangıçtaki 8 kategori; "Afet" duruyor, "Spor ve Sağlık" yok.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
