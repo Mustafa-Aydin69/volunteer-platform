@@ -743,3 +743,75 @@ Send-Get 'http://localhost:8080/api/admin/organizations'
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 7.3: Yönetici kuruluşu reddeder
+
+- Commit'ler (eskiden yeniye):
+  - `97f7b3b feat(api): add shared reject request dto`
+  - `3526374 feat(organization): add organization rejection to service`
+  - `5173958 feat(organization): add admin organization rejection endpoint`
+  - `f009db7 feat(auth): include organization rejection reason in user response`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 7.2 testleri yapılmış olmalı. `Send-Register`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+Nedensiz ret testi için üçüncü bir kuruluş kaydet, sonra admin olarak giriş yap:
+```powershell
+Send-Register @{ fullName='Deniz Ak'; email='turuncu@test.com'; password='sifre1234'; city='İzmir'; role='ORGANIZATION'; organizationName='Turuncu Eller' }
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+```
+- Beklenen: `STATUS 201`, `STATUS 200`, sonra "Mavi Pati" ve "Turuncu Eller".
+  Aşağıda `2` yerine Mavi Pati'nin, `3` yerine Turuncu Eller'in, `1` yerine Yeşil Adım'ın
+  `id` değerini yaz.
+
+### Testler
+1. **Nedenli ret**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/2/reject' @{ reason='  Belgeler eksik  ' }
+   ```
+   - Beklenen: `STATUS 200`, `status` = `REJECTED`, `rejectionReason` = `Belgeler eksik`
+     (boşluklar silinmiş).
+2. **Nedensiz ret (gövde yok)**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/3/reject'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `REJECTED`, `rejectionReason` = `null`.
+3. **Reddedilen kuruluş onaylanamaz**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/2/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kuruluş için karar zaten verildi"}`
+4. **Onaylı kuruluş reddedilemez**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/1/reject' @{ reason='Deneme' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kuruluş için karar zaten verildi"}`
+5. **Çok uzun neden**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/1/reject' @{ reason=('a' * 256) }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"reason: Neden en fazla 255 karakter olabilir"}`
+6. **Reddedilen kuruluş nedeni görüyor**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/auth/me'
+   ```
+   - Beklenen (ikinci komut): `organizationStatus` = `REJECTED`, `rejectionReason` = `Belgeler eksik`.
+7. **Gönüllüde alan boş**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/auth/me'
+   ```
+   - Beklenen (ikinci komut): `organizationStatus` = `null`, `rejectionReason` = `null`.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
