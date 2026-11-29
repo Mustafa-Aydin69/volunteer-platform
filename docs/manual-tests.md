@@ -682,3 +682,64 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 7.2: Yönetici kuruluşu onaylar
+
+- Commit'ler (eskiden yeniye):
+  - `392000e feat(organization): add organization approval to service`
+  - `9b41f32 feat(organization): add admin organization approval endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 7.1 testleri yapılmış olmalı. `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+Send-Get 'http://localhost:8080/api/admin/organizations'
+```
+- Beklenen: listede "Yeşil Adım Derneği" ve "Mavi Pati". Aşağıda `1` yerine
+  Yeşil Adım'ın `id` değerini yaz (büyük ihtimalle 1).
+
+### Testler
+1. **Onay**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/1/approve'
+   ```
+   - Beklenen: `STATUS 200`, `name` = `Yeşil Adım Derneği`, `status` = `APPROVED`,
+     `rejectionReason` = `null`.
+2. **Tekrar onay**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/1/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kuruluş için karar zaten verildi"}`
+3. **Olmayan kuruluş**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/9999/approve'
+   ```
+   - Beklenen: `STATUS 404`, `{"message":"Kuruluş bulunamadı"}`
+4. **Filtre güncellendi mi?**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=APPROVED'
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+   ```
+   - Beklenen: ilki sadece "Yeşil Adım Derneği", ikincisi sadece "Mavi Pati".
+5. **Kuruluş kendi durumunu görüyor**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/auth/me'
+   ```
+   - Beklenen (ikinci komut): `STATUS 200`, `organizationStatus` = `APPROVED`.
+6. **Kuruluş kendini onaylayamaz**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/2/approve'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}` (hâlâ STK token'ı).
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
