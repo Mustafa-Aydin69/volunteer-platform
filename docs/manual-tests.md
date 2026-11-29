@@ -614,3 +614,204 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 7.1: Yönetici kuruluşları listeler
+
+- Commit'ler (eskiden yeniye):
+  - `de6b637 feat(organization): add organization listing queries`
+  - `41de332 feat(organization): add organization response dto`
+  - `1cc62c6 feat(organization): add organization listing service`
+  - `4dde6e8 feat(organization): add admin organization list endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Faz 2'deki `Send-Register`, Faz 3'teki `Send-Login`/`Send-Get` aynı PowerShell
+  penceresinde tanımlı olmalı.
+
+### Hazırlık
+7.3'te reddetmek için ikinci bir kuruluş kaydet:
+```powershell
+Send-Register @{ fullName='Can Arslan'; email='mavipati@test.com'; password='sifre1234'; city='Ankara'; role='ORGANIZATION'; organizationName='Mavi Pati'; organizationDescription='Sokak hayvanları' }
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+```
+- Beklenen: önce `STATUS 201`, sonra `STATUS 200` ve `user.role` = `ADMIN`.
+
+### Testler
+1. **Filtresiz liste**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/organizations'
+   ```
+   - Beklenen: `STATUS 200`, iki kuruluş, eskisi üstte: önce "Yeşil Adım Derneği"
+     (`contactName` = Ahmet Kaya, `contactEmail` = yesiladim@test.com, `city` = İstanbul),
+     sonra "Mavi Pati". İkisinde de `status` = `PENDING`, `rejectionReason` = `null`.
+2. **Sadece bekleyenler**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+   ```
+   - Beklenen: aynı iki kuruluş.
+3. **Sonuç olmayan filtre**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=APPROVED'
+   ```
+   - Beklenen: `STATUS 200` ve boş liste `[]` (henüz onaylı kuruluş yok).
+4. **Geçersiz durum**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=XYZ'
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Geçersiz istek"}`. Küçük harfle `pending` de 400
+     döner; değerler büyük harfle yazılır.
+5. **Tek sorgu (N+1 yok)**: SQL logu varsayılan olarak kapalı; geçici olarak aç.
+   IntelliJ'de **Run > Edit Configurations...** → `ImeceApplication-local` →
+   **Environment variables** sonuna `;SPRING_JPA_SHOW_SQL=true` ekle → **Apply** → **OK** →
+   uygulamayı yeniden başlat → admin olarak tekrar `Send-Login` yap → 1. testi tekrar çalıştır.
+   - Beklenen: **Run** panelinde `Hibernate:` ile başlayan, içinde `organizations` ve
+     `join users` geçen **tek** bir `select`. Her kuruluş için ayrı bir `from users`
+     sorgusu **olmamalı**.
+   - Sonra `;SPRING_JPA_SHOW_SQL=true` kısmını sil → **Apply** → **OK** → yeniden başlat.
+6. **STK token'ı ile**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/admin/organizations'
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+
+---
+
+## 7.2: Yönetici kuruluşu onaylar
+
+- Commit'ler (eskiden yeniye):
+  - `392000e feat(organization): add organization approval to service`
+  - `9b41f32 feat(organization): add admin organization approval endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 7.1 testleri yapılmış olmalı. `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+Send-Get 'http://localhost:8080/api/admin/organizations'
+```
+- Beklenen: listede "Yeşil Adım Derneği" ve "Mavi Pati". Aşağıda `1` yerine
+  Yeşil Adım'ın `id` değerini yaz (büyük ihtimalle 1).
+
+### Testler
+1. **Onay**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/1/approve'
+   ```
+   - Beklenen: `STATUS 200`, `name` = `Yeşil Adım Derneği`, `status` = `APPROVED`,
+     `rejectionReason` = `null`.
+2. **Tekrar onay**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/1/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kuruluş için karar zaten verildi"}`
+3. **Olmayan kuruluş**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/9999/approve'
+   ```
+   - Beklenen: `STATUS 404`, `{"message":"Kuruluş bulunamadı"}`
+4. **Filtre güncellendi mi?**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=APPROVED'
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+   ```
+   - Beklenen: ilki sadece "Yeşil Adım Derneği", ikincisi sadece "Mavi Pati".
+5. **Kuruluş kendi durumunu görüyor**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/auth/me'
+   ```
+   - Beklenen (ikinci komut): `STATUS 200`, `organizationStatus` = `APPROVED`.
+6. **Kuruluş kendini onaylayamaz**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/2/approve'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}` (hâlâ STK token'ı).
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+
+---
+
+## 7.3: Yönetici kuruluşu reddeder
+
+- Commit'ler (eskiden yeniye):
+  - `97f7b3b feat(api): add shared reject request dto`
+  - `3526374 feat(organization): add organization rejection to service`
+  - `5173958 feat(organization): add admin organization rejection endpoint`
+  - `f009db7 feat(auth): include organization rejection reason in user response`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 7.2 testleri yapılmış olmalı. `Send-Register`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+Nedensiz ret testi için üçüncü bir kuruluş kaydet, sonra admin olarak giriş yap:
+```powershell
+Send-Register @{ fullName='Deniz Ak'; email='turuncu@test.com'; password='sifre1234'; city='İzmir'; role='ORGANIZATION'; organizationName='Turuncu Eller' }
+Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+```
+- Beklenen: `STATUS 201`, `STATUS 200`, sonra "Mavi Pati" ve "Turuncu Eller".
+  Aşağıda `2` yerine Mavi Pati'nin, `3` yerine Turuncu Eller'in, `1` yerine Yeşil Adım'ın
+  `id` değerini yaz.
+
+### Testler
+1. **Nedenli ret**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/2/reject' @{ reason='  Belgeler eksik  ' }
+   ```
+   - Beklenen: `STATUS 200`, `status` = `REJECTED`, `rejectionReason` = `Belgeler eksik`
+     (boşluklar silinmiş).
+2. **Nedensiz ret (gövde yok)**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/3/reject'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `REJECTED`, `rejectionReason` = `null`.
+3. **Reddedilen kuruluş onaylanamaz**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/2/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kuruluş için karar zaten verildi"}`
+4. **Onaylı kuruluş reddedilemez**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/1/reject' @{ reason='Deneme' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kuruluş için karar zaten verildi"}`
+5. **Çok uzun neden**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/1/reject' @{ reason=('a' * 256) }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"reason: Neden en fazla 255 karakter olabilir"}`
+6. **Reddedilen kuruluş nedeni görüyor**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/auth/me'
+   ```
+   - Beklenen (ikinci komut): `organizationStatus` = `REJECTED`, `rejectionReason` = `Belgeler eksik`.
+7. **Gönüllüde alan boş**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/auth/me'
+   ```
+   - Beklenen (ikinci komut): `organizationStatus` = `null`, `rejectionReason` = `null`.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
