@@ -126,6 +126,31 @@ public class ProjectService {
         return ProjectResponse.from(project, countApproved(project.getId()), today);
     }
 
+    // Cancelling keeps the row, so applications and their history stay intact. Notifying the
+    // applicants is added with the e-mail phase.
+    @Transactional
+    public ProjectResponse cancel(Long userId, Long projectId) {
+        Project project = findOwnProject(userId, projectId);
+        if (project.getStatus() == ProjectStatus.CANCELLED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Proje zaten iptal edilmiş");
+        }
+        LocalDate today = today();
+        ensureEditable(project, today, "iptal edilemez");
+        project.setStatus(ProjectStatus.CANCELLED);
+        return ProjectResponse.from(project, countApproved(project.getId()), today);
+    }
+
+    // Hard delete is only for projects nobody applied to; otherwise cancel is the way out.
+    @Transactional
+    public void delete(Long userId, Long projectId) {
+        Project project = findOwnProject(userId, projectId);
+        if (applicationRepository.existsByProjectId(project.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Başvurusu olan proje silinemez, iptal edebilirsiniz");
+        }
+        projectRepository.delete(project);
+    }
+
     // Cancelled and finished projects are closed for every change; the verb completes the
     // message ("... düzenlenemez", "... yayınlanamaz").
     private void ensureEditable(Project project, LocalDate today, String verb) {
