@@ -8,8 +8,10 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -44,5 +46,16 @@ public class OrgProjectController {
     public ProjectResponse create(@AuthenticationPrincipal AuthenticatedUser me,
                                   @Valid @RequestBody ProjectRequest request) {
         return projectService.create(me.id(), request);
+    }
+
+    @PutMapping("/{id}")
+    public ProjectResponse update(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long id,
+                                  @Valid @RequestBody ProjectRequest request) {
+        return projectService.update(me.id(), id, request);
+    }
+
+    @PatchMapping("/{id}/publish")
+    public ProjectResponse publish(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long id) {
+        return projectService.publish(me.id(), id);
     }
 }
