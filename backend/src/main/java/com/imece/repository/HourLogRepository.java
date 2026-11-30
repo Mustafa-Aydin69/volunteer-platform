@@ -2,6 +2,7 @@ package com.imece.repository;
 
 import com.imece.entity.HourLog;
 import com.imece.entity.enums.HourLogStatus;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -9,8 +10,21 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
 
 public interface HourLogRepository extends JpaRepository<HourLog, Long> {
+
+    // "ApplicationVolunteerId" walks hourLog.application.volunteer.id, so only the caller's
+    // own logs are returned. The graph loads everything HourLogResponse reads in one query.
+    @EntityGraph(attributePaths = {"application", "application.project",
+            "application.project.organization", "application.volunteer"})
+    List<HourLog> findAllByApplicationVolunteerIdOrderByWorkDateDescIdDesc(Long volunteerId);
+
+    // Ownership is part of the lookup: another volunteer's log is simply "not found".
+    @EntityGraph(attributePaths = {"application", "application.project",
+            "application.project.organization", "application.volunteer"})
+    Optional<HourLog> findByIdAndApplicationVolunteerId(Long id, Long volunteerId);
 
     // Hours already claimed for one day of one application, for the daily cap. The caller
     // passes the statuses that count (rejected logs do not). excludeId leaves out the log
