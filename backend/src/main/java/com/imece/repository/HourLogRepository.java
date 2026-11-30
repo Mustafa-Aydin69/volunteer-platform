@@ -47,6 +47,31 @@ public interface HourLogRepository extends JpaRepository<HourLog, Long> {
             "application.project.organization", "application.volunteer"})
     Optional<HourLog> findByIdAndApplicationProjectOrganizationUserId(Long id, Long userId);
 
+    // Approved and pending totals for every application of a project, in one grouped query
+    // instead of two sums per participant (N+1). "case ... end" without else yields null for
+    // the other statuses, and sum skips nulls. An application with no logs is missing from
+    // the result, and a total with no matching logs comes back null; the caller reads both as 0.
+    @Query("""
+            select h.application.id as applicationId,
+                   sum(case when h.status = :approved then h.hours end) as approvedHours,
+                   sum(case when h.status = :pending then h.hours end) as pendingHours
+            from HourLog h
+            where h.application.project.id = :projectId
+            group by h.application.id
+            """)
+    List<ApplicationHours> sumHoursByApplication(@Param("projectId") Long projectId,
+                                                 @Param("approved") HourLogStatus approved,
+                                                 @Param("pending") HourLogStatus pending);
+
+    // Interface projection: Spring fills it from the "as" aliases in the query above.
+    interface ApplicationHours {
+        Long getApplicationId();
+
+        BigDecimal getApprovedHours();
+
+        BigDecimal getPendingHours();
+    }
+
     // Hours already claimed for one day of one application, for the daily cap. The caller
     // passes the statuses that count (rejected logs do not). excludeId leaves out the log
     // being edited so its old value is not counted twice; null on create. coalesce turns
