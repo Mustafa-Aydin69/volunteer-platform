@@ -988,3 +988,90 @@ Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='F
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 8.3: Kuruluş projeyi günceller ve yayınlar
+
+- Commit'ler (eskiden yeniye):
+  - `6e432cb feat(project): add project update and publish to service`
+  - `6ea004f feat(project): add project update and publish endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 8.2 testleri yapılmış olmalı. `P1` = Caddebostan, `P2` = Fidan Dikimi id'leri.
+  `New-Project`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+```
+
+### Testler
+1. **Başarılı güncelleme**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project @{ title='Caddebostan Sahil Temizliği 2'; quota=25 })
+   ```
+   - Beklenen: `STATUS 200`, `title` yeni, `quota` = 25, `status` = `DRAFT` (güncelleme durumu değiştirmez).
+2. **Başlangıç tarihi geçmişe alınamaz**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project @{ startDate='2026-01-01' })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Başlangıç tarihi geçmişte olamaz"}`
+3. **Kontenjan onaylı gönüllü sayısının altına düşmez.** Workbench'te iki onaylı başvuru ekle:
+   ```sql
+   INSERT INTO imece.applications (project_id, volunteer_id, motivation, status, applied_at)
+   SELECT P1, id, 'Test', 'APPROVED', NOW() FROM imece.users
+   WHERE email IN ('elif@test.com', 'mavipati@test.com');
+   ```
+   - Beklenen (Output): `2 row(s) affected`.
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project @{ quota=1 })
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project @{ quota=2 })
+   ```
+   - Beklenen: ilki `STATUS 409`,
+     `{"message":"Kontenjan onaylı gönüllü sayısının (2) altına düşürülemez"}`;
+     ikincisi `STATUS 200`, `approvedCount` = 2, `remainingQuota` = 0.
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+4. **Yayınlama**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P1/publish'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `PUBLISHED`.
+5. **Tekrar yayınlama**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P1/publish'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Proje zaten yayında"}`
+6. **Yayındaki proje düzenlenebilir**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project @{ quota=20 })
+   ```
+   - Beklenen: `STATUS 200`, `status` hâlâ `PUBLISHED`, `quota` = 20.
+7. **Bitmiş proje kilitli.** Workbench'te Fidan Dikimi'ni geçmişe çek:
+   ```sql
+   UPDATE imece.projects SET start_date = '2026-01-01', end_date = '2026-01-02' WHERE id = P2;
+   ```
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P2' (New-Project @{ title='Fidan Dikimi' })
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P2/publish'
+   Send-Get 'http://localhost:8080/api/org/projects/P2'
+   ```
+   - Beklenen: ilki `STATUS 409`, `{"message":"Bitmiş proje düzenlenemez"}`; ikincisi `STATUS 409`,
+     `{"message":"Bitmiş proje yayınlanamaz"}`; üçüncüsü `STATUS 200` ve `completed` = `true`.
+   - Geri al (Workbench): `UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P2;`
+8. **Başka kuruluş güncelleyemez**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project)
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P1/publish'
+   ```
+   - Beklenen: ikisi de `STATUS 404`, `{"message":"Proje bulunamadı"}`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
