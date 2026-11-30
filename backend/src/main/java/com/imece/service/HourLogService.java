@@ -58,6 +58,52 @@ public class HourLogService {
         return HourLogResponse.from(log);
     }
 
+    @Transactional(readOnly = true)
+    public List<HourLogResponse> getMine(Long userId) {
+        return hourLogRepository.findAllByApplicationVolunteerIdOrderByWorkDateDescIdDesc(userId).stream()
+                .map(HourLogResponse::from)
+                .toList();
+    }
+
+    // The same request body as create, so the same rules apply. The log stays on its
+    // application: moving hours to another project would be a new entry, not an edit.
+    @Transactional
+    public HourLogResponse update(Long userId, Long logId, HourLogRequest request) {
+        HourLog log = findMine(userId, logId);
+        ensurePending(log, "Sadece bekleyen kayıtlar düzenlenebilir");
+        Application application = log.getApplication();
+        if (!application.getId().equals(request.applicationId())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Kaydın başvurusu değiştirilemez");
+        }
+        ensureOpenForEntry(application);
+        validateEntry(application, request.workDate(), request.hours(), log.getId());
+
+        log.setWorkDate(request.workDate());
+        log.setHours(request.hours());
+        log.setNote(cleanNote(request.note()));
+        return HourLogResponse.from(log);
+    }
+
+    // Only a pending log may go: an approved one already counts toward the certificate,
+    // and a rejected one is kept as the record of the decision.
+    @Transactional
+    public void delete(Long userId, Long logId) {
+        HourLog log = findMine(userId, logId);
+        ensurePending(log, "Sadece bekleyen kayıtlar silinebilir");
+        hourLogRepository.delete(log);
+    }
+
+    private HourLog findMine(Long userId, Long logId) {
+        return hourLogRepository.findByIdAndApplicationVolunteerId(logId, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Saat kaydı bulunamadı"));
+    }
+
+    private void ensurePending(HourLog log, String message) {
+        if (log.getStatus() != HourLogStatus.PENDING) {
+            throw new ApiException(HttpStatus.CONFLICT, message);
+        }
+    }
+
     // Conditions on the application as a whole: is this volunteer still allowed to log here?
     private void ensureOpenForEntry(Application application) {
         if (application.getStatus() != ApplicationStatus.APPROVED) {
