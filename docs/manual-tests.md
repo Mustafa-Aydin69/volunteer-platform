@@ -1268,7 +1268,7 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
    Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
    ```
    - Beklenen: `STATUS 201`, `status` = `PENDING`, `projectTitle` = P1'in başlığı,
-     `organizationName` = `Yeşil Adım`, `volunteerEmail` = `elif@test.com`, `decidedAt` = `null`.
+     `organizationName` = `Yeşil Adım Derneği`, `volunteerEmail` = `elif@test.com`, `decidedAt` = `null`.
      Yanıttaki `id` değerini `A1` olarak not et.
 2. **Aynı projeye ikinci başvuru**
    ```powershell
@@ -1342,6 +1342,111 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
      `STATUS 401` `{"message":"Giriş yapmanız gerekiyor"}`.
 10. **Swagger**: `http://localhost:8080/swagger-ui.html` sayfasını yenile.
     - Beklenen: `volunteer-application-controller` grubunda `POST /api/volunteer/applications`.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
+- [ ] Test 10
+
+---
+
+## 9.2: Gönüllü başvurularını listeler ve geri çeker
+
+- Commit'ler (eskiden yeniye):
+  - `aab12b4 feat(application): add volunteer application queries`
+  - `2a1888d feat(application): add volunteer list and withdraw to service`
+  - `71a0b9c feat(application): add volunteer list and withdraw endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 9.1 testleri yapılmış ve temizliği yapılmış olmalı (`motivation = 'Test'` satırı yok).
+  P1 ve P2 yayında, başlangıç tarihleri ileride (2026-12-20).
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+```
+- Beklenen: iki kez `STATUS 201`. İlk yanıttaki `id`'yi `A1`, ikincisini `A2` olarak not et.
+
+### Testler
+1. **Başvurularım listesi**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/volunteer/applications'
+   ```
+   - Beklenen: `STATUS 200`, iki kayıt; en son yapılan başvuru (P2, `A2`) önce. Her kayıtta
+     `projectTitle` ve `organizationName` dolu.
+   - İsteğe bağlı: SQL logu açıksa (bkz. 7.1'deki `SPRING_JPA_SHOW_SQL` adımları) bu istek için
+     başvurulara ait **tek** `select` görünmeli.
+2. **Bekleyen başvuruyu geri çekme**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/A1/withdraw'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `WITHDRAWN`.
+3. **Tekrar geri çekme**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/A1/withdraw'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu başvuru geri çekilemez"}`
+4. **Geri çektikten sonra yeniden başvuru** (9.1 ile birlikte uçtan uca)
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 201`, `id` = **A1**, `status` = `PENDING`.
+5. **Onaylı başvuru geri çekilir, kontenjan boşalır.** Onay 9.4'te geleceği için Workbench'te:
+   ```sql
+   UPDATE imece.applications SET status = 'APPROVED', decided_at = NOW() WHERE id = A2;
+   ```
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects/P2'
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/A2/withdraw'
+   Send-Get 'http://localhost:8080/api/projects/P2'
+   ```
+   - Beklenen: ilk detayda `approvedCount` = 1; geri çekme `STATUS 200` ve `WITHDRAWN`;
+     son detayda `approvedCount` = 0.
+6. **Başlamış projeden geri çekilemez**
+   ```sql
+   UPDATE imece.projects SET start_date = '2026-01-01', end_date = '2026-12-31' WHERE id = P1;
+   ```
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/A1/withdraw'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Başlamış projeden başvuru geri çekilemez"}`
+   - Geri al: `UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;`
+7. **Reddedilen başvuru geri çekilemez**
+   ```sql
+   UPDATE imece.applications SET status = 'REJECTED' WHERE id = A1;
+   ```
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/A1/withdraw'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu başvuru geri çekilemez"}`
+8. **Başka gönüllünün başvurusu görünmez.** İkinci bir gönüllü hesabı aç:
+   ```powershell
+   Send-Register @{ fullName='Can Demir'; email='can@test.com'; password='sifre1234'; city='Ankara'; role='VOLUNTEER' }
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/applications'
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/A2/withdraw'
+   ```
+   - Beklenen: kayıt ve giriş `STATUS 201` / `STATUS 200`; liste `[]`; geri çekme `STATUS 404`,
+     `{"message":"Başvuru bulunamadı"}`.
+9. **Hatalı id ve yetkisiz rol**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/abc/withdraw'
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/applications'
+   ```
+   - Beklenen: ilki `STATUS 400` `{"message":"Geçersiz istek"}`, ikincisi `STATUS 403`
+     `{"message":"Bu işlem için yetkiniz yok"}`.
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+10. **Swagger**: sayfayı yenile.
+    - Beklenen: `volunteer-application-controller` grubunda 3 endpoint (POST, GET, PATCH withdraw).
 
 ### Sonuç
 - [ ] Test 1
