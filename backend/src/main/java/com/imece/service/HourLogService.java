@@ -2,6 +2,7 @@ package com.imece.service;
 
 import com.imece.dto.HourLogRequest;
 import com.imece.dto.HourLogResponse;
+import com.imece.dto.RejectRequest;
 import com.imece.entity.Application;
 import com.imece.entity.HourLog;
 import com.imece.entity.Project;
@@ -19,6 +20,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -91,6 +93,43 @@ public class HourLogService {
         HourLog log = findMine(userId, logId);
         ensurePending(log, "Sadece bekleyen kayıtlar silinebilir");
         hourLogRepository.delete(log);
+    }
+
+    // Both filters are optional. A foreign project id returns an empty list rather than 404,
+    // as for applications: it filters "my logs", it does not look up a project.
+    @Transactional(readOnly = true)
+    public List<HourLogResponse> getForOrganization(Long userId, Long projectId, HourLogStatus status) {
+        return hourLogRepository.findForOrganization(userId, projectId, status).stream()
+                .map(HourLogResponse::from)
+                .toList();
+    }
+
+    // No lock needed: approving hours takes no shared resource like a quota seat. A cancelled
+    // project does not block the decision: the work before cancellation really happened.
+    @Transactional
+    public HourLogResponse approve(Long userId, Long logId) {
+        HourLog log = findForOrganization(userId, logId);
+        ensurePending(log, "Bu kayıt için karar zaten verildi");
+        log.setStatus(HourLogStatus.APPROVED);
+        log.setDecidedAt(LocalDateTime.now());
+        return HourLogResponse.from(log);
+    }
+
+    // The body may be missing; a blank reason is stored as null, as for applications.
+    @Transactional
+    public HourLogResponse reject(Long userId, Long logId, RejectRequest request) {
+        HourLog log = findForOrganization(userId, logId);
+        ensurePending(log, "Bu kayıt için karar zaten verildi");
+        String reason = request == null ? null : request.reason();
+        log.setStatus(HourLogStatus.REJECTED);
+        log.setRejectionReason(StringUtils.hasText(reason) ? reason.trim() : null);
+        log.setDecidedAt(LocalDateTime.now());
+        return HourLogResponse.from(log);
+    }
+
+    private HourLog findForOrganization(Long userId, Long logId) {
+        return hourLogRepository.findByIdAndApplicationProjectOrganizationUserId(logId, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Saat kaydı bulunamadı"));
     }
 
     private HourLog findMine(Long userId, Long logId) {
