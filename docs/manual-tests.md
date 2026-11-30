@@ -1240,3 +1240,117 @@ $global:token = ''
 - [ ] Test 7
 - [ ] Test 8
 - [ ] Test 9
+
+---
+
+## 9.1: Gönüllü projeye başvurur
+
+- Commit'ler (eskiden yeniye):
+  - `ba43198 feat(application): add lookup by project and volunteer`
+  - `57a9b37 feat(application): add application request dto`
+  - `2946b4e feat(application): add application response dto`
+  - `a1509f5 feat(application): let volunteers apply to published projects`
+  - `e89e213 feat(application): add volunteer apply endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 8.5 testleri yapılmış olmalı. P1 (Caddebostan, yayında, kontenjan 2), P2 (Fidan Dikimi,
+  yayında), P3 (İptal Testi, iptal). `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+- Testlerdeki bütün motivasyonlar `Test`; böylece temizlik tek SQL satırıyla yapılır.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+```
+- Beklenen: `STATUS 200`, `user.role` = `VOLUNTEER`.
+
+### Testler
+1. **Başvuru**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 201`, `status` = `PENDING`, `projectTitle` = P1'in başlığı,
+     `organizationName` = `Yeşil Adım`, `volunteerEmail` = `elif@test.com`, `decidedAt` = `null`.
+     Yanıttaki `id` değerini `A1` olarak not et.
+2. **Aynı projeye ikinci başvuru**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu projeye zaten başvurdunuz"}`
+3. **Geri çekilen başvuru aynı satırla yenilenir.** Geri çekme 9.2'de geleceği için Workbench'te
+   elle geri çekip eski karar bilgisi ekle:
+   ```sql
+   UPDATE imece.applications SET status = 'WITHDRAWN', rejection_reason = 'eski', decided_at = NOW()
+   WHERE motivation = 'Test';
+   ```
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 201`, `id` = **A1** (yeni satır açılmadı), `status` = `PENDING`,
+     `rejectionReason` = `null`, `decidedAt` = `null`, `appliedAt` 1. testtekinden yeni.
+   - Kontrol (Workbench): `SELECT COUNT(*) FROM imece.applications WHERE motivation = 'Test';` → `1`.
+4. **Reddedilen gönüllü tekrar başvuramaz**
+   ```sql
+   UPDATE imece.applications SET status = 'REJECTED' WHERE motivation = 'Test';
+   ```
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu projeye başvurunuz reddedildi"}`
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+5. **Doğrulama hataları**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='   ' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ motivation='Test' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation=('a' * 1001) }
+   ```
+   - Beklenen: üçü de `STATUS 400`; sırasıyla `{"message":"motivation: Motivasyon boş olamaz"}`,
+     `{"message":"projectId: Proje seçilmelidir"}`,
+     `{"message":"motivation: Motivasyon en fazla 1000 karakter olabilir"}`.
+6. **Yayında olmayan ya da var olmayan proje**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P3; motivation='Test' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=99999; motivation='Test' }
+   ```
+   - Beklenen: ikisi de `STATUS 404`, `{"message":"Proje bulunamadı"}`.
+7. **Bitmiş projeye başvurulamaz**
+   ```sql
+   UPDATE imece.projects SET start_date = '2026-01-01', end_date = '2026-01-02' WHERE id = P2;
+   ```
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bitmiş projeye başvurulamaz"}`
+   - Geri al: `UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P2;`
+8. **Kontenjan doluysa başvurulamaz.** P1'in kontenjanı 2; iki onaylı başvuru ekle:
+   ```sql
+   INSERT INTO imece.applications (project_id, volunteer_id, motivation, status, applied_at)
+   SELECT P1, id, 'Test', 'APPROVED', NOW() FROM imece.users
+   WHERE email IN ('yesiladim@test.com', 'mavipati@test.com');
+   ```
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Kontenjan dolu"}`
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+9. **Sadece gönüllü başvurabilir**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+   $global:token = ''
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+   ```
+   - Beklenen: ilki `STATUS 403` `{"message":"Bu işlem için yetkiniz yok"}`, ikincisi
+     `STATUS 401` `{"message":"Giriş yapmanız gerekiyor"}`.
+10. **Swagger**: `http://localhost:8080/swagger-ui.html` sayfasını yenile.
+    - Beklenen: `volunteer-application-controller` grubunda `POST /api/volunteer/applications`.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
+- [ ] Test 10
