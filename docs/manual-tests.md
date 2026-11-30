@@ -1552,3 +1552,139 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
 - [ ] Test 7
 - [ ] Test 8
 - [ ] Test 9
+
+---
+
+## 9.4: Kuruluş başvuruyu onaylar ve reddeder
+
+- Commit'ler (eskiden yeniye):
+  - `d7b4236 feat(application): add organization-owned application lookup`
+  - `9860345 feat(project): add locked project lookup for quota checks`
+  - `1ff7bd5 feat(application): add approve and reject to service`
+  - `6bbc713 feat(application): add approve and reject endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 9.3 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında, tarihleri
+  2026-12-20. `elif@test.com` ve `can@test.com` var.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+```
+- Beklenen: dört kez `STATUS 201`. Yanıtlardaki `id`'leri sırayla not et:
+  `C1` (Elif, P1), `C2` (Elif, P2), `C3` (Can, P1), `C4` (Can, P2).
+
+### Testler
+1. **Onay**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C1/approve'
+   Send-Get 'http://localhost:8080/api/projects/P1'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `APPROVED`, `decidedAt` dolu; proje detayında
+     `approvedCount` = 1, `remainingQuota` = 1.
+2. **Karar verilmiş başvuruya ikinci karar**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C1/approve'
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C1/reject'
+   ```
+   - Beklenen: ikisi de `STATUS 409`, `{"message":"Bu başvuru için karar zaten verildi"}`
+3. **Kontenjan dolu.** Workbench'te P1'in kontenjanını 1'e indir:
+   ```sql
+   UPDATE imece.projects SET quota = 1 WHERE id = P1;
+   ```
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C3/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Kontenjan dolu"}`
+   - Geri al: `UPDATE imece.projects SET quota = 2 WHERE id = P1;`
+4. **Nedenli red**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C3/reject' @{ reason='  Uygun değil  ' }
+   ```
+   - Beklenen: `STATUS 200`, `status` = `REJECTED`, `rejectionReason` = `Uygun değil` (boşluklar
+     kırpılmış), `decidedAt` dolu.
+5. **Neden çok uzun**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C4/reject' @{ reason=('a' * 256) }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"reason: Neden en fazla 255 karakter olabilir"}`
+6. **Kilit çalışıyor mu? (iki pencere)** Workbench'te P2 satırını kilitle; ikinci satırı henüz
+   **çalıştırma**:
+   ```sql
+   START TRANSACTION;
+   SELECT id, quota FROM imece.projects WHERE id = P2 FOR UPDATE;
+   ```
+   PowerShell'de onay gönder:
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C2/approve'
+   ```
+   - Beklenen: PowerShell **cevap vermeden bekler** (kilit Workbench'te).
+   - Şimdi Workbench'te `COMMIT;` çalıştır.
+   - Beklenen: PowerShell hemen `STATUS 200`, `status` = `APPROVED` döner.
+   - 50 saniyeden uzun beklersen MySQL isteği keser ve `STATUS 500` görürsün; bu durumda testi
+     daha hızlı tekrarla.
+7. **Bitmiş ve iptal edilmiş projede onay yok**
+   ```sql
+   UPDATE imece.projects SET start_date = '2026-01-01', end_date = '2026-01-02' WHERE id = P2;
+   ```
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C4/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bitmiş projede başvuru onaylanamaz"}`
+   ```sql
+   UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20', status = 'CANCELLED' WHERE id = P2;
+   ```
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C4/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"İptal edilmiş projede başvuru onaylanamaz"}`
+   - Geri al: `UPDATE imece.projects SET status = 'PUBLISHED' WHERE id = P2;`
+8. **Nedensiz red (gövde yok)**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C4/reject'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `REJECTED`, `rejectionReason` = `null`.
+9. **Başka kuruluş ve gönüllü karar veremez**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C1/reject'
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/C1/approve'
+   ```
+   - Beklenen: ilki `STATUS 404` `{"message":"Başvuru bulunamadı"}`, ikincisi `STATUS 403`
+     `{"message":"Bu işlem için yetkiniz yok"}`.
+10. **Gönüllü kararı görür**
+    ```powershell
+    Send-Get 'http://localhost:8080/api/volunteer/applications'
+    Send-Login @{ email='can@test.com'; password='sifre1234' }
+    Send-Get 'http://localhost:8080/api/volunteer/applications'
+    ```
+    - Beklenen: Elif'te `C1` ve `C2` `APPROVED`; Can'de `C3` `REJECTED` ve `rejectionReason` =
+      `Uygun değil`, `C4` `REJECTED` ve `rejectionReason` = `null`.
+11. **Reddedilen gönüllü yeniden başvuramaz** (9.1 kuralı, gerçek akışla)
+    ```powershell
+    Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+    ```
+    - Beklenen: `STATUS 409`, `{"message":"Bu projeye başvurunuz reddedildi"}`
+12. **Swagger**: sayfayı yenile.
+    - Beklenen: `org-application-controller` grubunda 3 endpoint (GET, PATCH approve, PATCH reject).
+    - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
+- [ ] Test 10
+- [ ] Test 11
+- [ ] Test 12
