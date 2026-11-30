@@ -1,0 +1,101 @@
+package com.imece.service;
+
+import com.imece.dto.ProjectRequest;
+import com.imece.dto.ProjectResponse;
+import com.imece.entity.Category;
+import com.imece.entity.Organization;
+import com.imece.entity.Project;
+import com.imece.entity.enums.OrganizationStatus;
+import com.imece.exception.ApiException;
+import com.imece.repository.CategoryRepository;
+import com.imece.repository.OrganizationRepository;
+import com.imece.repository.ProjectRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+
+@Service
+public class ProjectService {
+
+    // Project dates are Turkish calendar days. Fixing the zone keeps "today" correct even
+    // when the server runs in UTC (as it will on AWS).
+    private static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
+
+    private final ProjectRepository projectRepository;
+    private final OrganizationRepository organizationRepository;
+    private final CategoryRepository categoryRepository;
+
+    public ProjectService(ProjectRepository projectRepository,
+                          OrganizationRepository organizationRepository,
+                          CategoryRepository categoryRepository) {
+        this.projectRepository = projectRepository;
+        this.organizationRepository = organizationRepository;
+        this.categoryRepository = categoryRepository;
+    }
+
+    // New projects start as DRAFT; publishing is a separate step.
+    @Transactional
+    public ProjectResponse create(Long userId, ProjectRequest request) {
+        Organization organization = findApprovedOrganization(userId);
+        LocalDate today = today();
+        Category category = findCategory(request.categoryId());
+        validateCity(request.city());
+        validateStartNotInPast(request.startDate(), today);
+        validateDateOrder(request);
+
+        Project project = projectRepository.save(new Project(
+                organization,
+                category,
+                request.title().trim(),
+                request.description().trim(),
+                request.city(),
+                request.address().trim(),
+                request.startDate(),
+                request.endDate(),
+                request.quota()));
+        return ProjectResponse.from(project, 0, today);
+    }
+
+    private Organization findApprovedOrganization(Long userId) {
+        // Every ORGANIZATION user gets its organization row at registration, so a missing
+        // row means a broken account rather than a normal case.
+        Organization organization = organizationRepository.findByUserId(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Kuruluş kaydı bulunamadı"));
+        if (organization.getStatus() != OrganizationStatus.APPROVED) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Kuruluşunuz henüz onaylanmadı");
+        }
+        return organization;
+    }
+
+    // 400, not 404: the project is what is being created; a wrong category id is bad input.
+    private Category findCategory(Long categoryId) {
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Kategori bulunamadı"));
+    }
+
+    private void validateCity(String city) {
+        if (!TurkishCities.isValid(city)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Geçersiz şehir");
+        }
+    }
+
+    private void validateStartNotInPast(LocalDate startDate, LocalDate today) {
+        if (startDate.isBefore(today)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Başlangıç tarihi geçmişte olamaz");
+        }
+    }
+
+    private void validateDateOrder(ProjectRequest request) {
+        if (request.endDate().isBefore(request.startDate())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Bitiş tarihi başlangıç tarihinden önce olamaz");
+        }
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(ZONE);
+    }
+}
