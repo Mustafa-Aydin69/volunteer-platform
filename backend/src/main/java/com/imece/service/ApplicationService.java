@@ -2,6 +2,7 @@ package com.imece.service;
 
 import com.imece.dto.ApplicationRequest;
 import com.imece.dto.ApplicationResponse;
+import com.imece.dto.RejectRequest;
 import com.imece.entity.Application;
 import com.imece.entity.Project;
 import com.imece.entity.User;
@@ -13,7 +14,9 @@ import com.imece.repository.ProjectRepository;
 import com.imece.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -102,6 +105,55 @@ public class ApplicationService {
         }
         application.setStatus(ApplicationStatus.WITHDRAWN);
         return ApplicationResponse.from(application, today);
+    }
+
+    // Quota race: two approvals for the last seat must not both pass. The project row is
+    // locked first, so the second request waits until the first commits. READ_COMMITTED makes
+    // the count after the lock see that commit; under MySQL's default REPEATABLE_READ the count
+    // would reuse the snapshot taken by the first read and still show the old number.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ApplicationResponse approve(Long userId, Long applicationId) {
+        Application application = findForOrganization(userId, applicationId);
+        ensurePending(application);
+        Project project = projectRepository.findByIdForUpdate(application.getProject().getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proje bulunamadı"));
+        LocalDate today = today();
+        if (project.getStatus() == ProjectStatus.CANCELLED) {
+            throw new ApiException(HttpStatus.CONFLICT, "İptal edilmiş projede başvuru onaylanamaz");
+        }
+        if (project.getEndDate().isBefore(today)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bitmiş projede başvuru onaylanamaz");
+        }
+        ensureQuotaLeft(project);
+
+        application.setStatus(ApplicationStatus.APPROVED);
+        application.setDecidedAt(LocalDateTime.now());
+        return ApplicationResponse.from(application, today);
+    }
+
+    // No lock needed: rejecting frees nothing and takes no seat. The body may be missing;
+    // a blank reason is stored as null, as for organization rejections.
+    @Transactional
+    public ApplicationResponse reject(Long userId, Long applicationId, RejectRequest request) {
+        Application application = findForOrganization(userId, applicationId);
+        ensurePending(application);
+        String reason = request == null ? null : request.reason();
+        application.setStatus(ApplicationStatus.REJECTED);
+        application.setRejectionReason(StringUtils.hasText(reason) ? reason.trim() : null);
+        application.setDecidedAt(LocalDateTime.now());
+        return ApplicationResponse.from(application, today());
+    }
+
+    private Application findForOrganization(Long userId, Long applicationId) {
+        return applicationRepository.findByIdAndProjectOrganizationUserId(applicationId, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Başvuru bulunamadı"));
+    }
+
+    // A decision is final: an approved volunteer who cannot come withdraws instead.
+    private void ensurePending(Application application) {
+        if (application.getStatus() != ApplicationStatus.PENDING) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bu başvuru için karar zaten verildi");
+        }
     }
 
     // Only a withdrawn application may be opened again. A rejection is the organization's
