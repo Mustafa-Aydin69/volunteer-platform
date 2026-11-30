@@ -1459,3 +1459,96 @@ Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P
 - [ ] Test 8
 - [ ] Test 9
 - [ ] Test 10
+
+---
+
+## 9.3: Kuruluş projelerine gelen başvuruları listeler
+
+- Commit'ler (eskiden yeniye):
+  - `c7095be feat(application): add organization application query`
+  - `a856612 feat(application): add organization application list to service`
+  - `8f2c2ae feat(application): add organization application list endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 9.2 testleri ve temizliği yapılmış olmalı. P1 ve P2 Yeşil Adım Derneği'nin, yayında.
+  `elif@test.com` ve `can@test.com` gönüllü hesapları var.
+
+### Hazırlık
+Sırayla üç başvuru yap (sıra önemli, liste başvuru zamanına göre sıralanıyor):
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+```
+- Beklenen: üç kez `STATUS 201`. Yanıtlardaki `id`'leri sırayla `B1`, `B2`, `B3` olarak not et.
+
+Workbench'te `B2`'yi onaylı yap (onay 9.4'te gelecek):
+```sql
+UPDATE imece.applications SET status = 'APPROVED', decided_at = NOW() WHERE id = B2;
+```
+
+Kuruluş olarak giriş yap:
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+```
+
+### Testler
+1. **Filtresiz liste**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/applications'
+   ```
+   - Beklenen: `STATUS 200`, sırasıyla `B1`, `B2`, `B3` (en eski üstte). Her kayıtta `volunteerName`,
+     `volunteerEmail`, `volunteerCity` ve `motivation` dolu; `B1` için `volunteerEmail` = `elif@test.com`.
+2. **Projeye göre**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/applications?projectId=P1'
+   ```
+   - Beklenen: sadece `B1` ve `B2`.
+3. **Duruma göre**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/applications?status=PENDING'
+   Send-Get 'http://localhost:8080/api/org/applications?status=APPROVED'
+   ```
+   - Beklenen: ilki `B1` ve `B3`, ikincisi sadece `B2`.
+4. **İki filtre birlikte**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/applications?projectId=P1&status=PENDING'
+   ```
+   - Beklenen: sadece `B1`.
+5. **Hatalı filtre**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/applications?status=abc'
+   Send-Get 'http://localhost:8080/api/org/applications?status=pending'
+   ```
+   - Beklenen: ikisi de `STATUS 400`, `{"message":"Geçersiz istek"}` (durum adları büyük harfle yazılır).
+6. **Başka kuruluş göremez**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/applications'
+   Send-Get 'http://localhost:8080/api/org/applications?projectId=P1'
+   ```
+   - Beklenen: ikisi de `STATUS 200` ve boş liste `[]`.
+7. **Gönüllü bu adrese giremez**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/applications'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+8. **N+1 kontrolü (isteğe bağlı).** SQL logu açıkken (bkz. 7.1) 1. testi tekrarla.
+   - Beklenen: başvurular için **tek** `select`; içinde `projects`, `organizations` ve `users`
+     tablolarına `join` var.
+9. **Swagger**: sayfayı yenile.
+   - Beklenen: `org-application-controller` grubunda `GET /api/org/applications`.
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
