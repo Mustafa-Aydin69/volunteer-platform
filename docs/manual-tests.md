@@ -1155,3 +1155,88 @@ Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='S
 - [ ] Test 5
 - [ ] Test 6
 - [ ] Test 7
+
+---
+
+## 8.5: Herkese açık proje listesi ve detayı
+
+- Commit'ler (eskiden yeniye):
+  - `4449a34 feat(project): add public project search queries`
+  - `147630c feat(project): add public project list and detail to service`
+  - `6b5505e feat(project): add public project list and detail endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 8.4 testleri yapılmış olmalı. P1 (Caddebostan, İstanbul, yayında), P2 (Fidan Dikimi,
+  Ankara, taslak), P3 (İptal Testi, iptal). İkisi de "Çevre" kategorisinde.
+
+### Hazırlık
+Fidan Dikimi'ni de yayınla, sonra token'ı sil (herkese açık adresler token istemez):
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/projects/P2/publish'
+$global:token = ''
+```
+- Beklenen: `STATUS 200`, `status` = `PUBLISHED`.
+
+### Testler
+1. **Filtresiz liste (token yok)**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects'
+   ```
+   - Beklenen: `STATUS 200`, sadece P1 ve P2 (iptal edilen P3 **yok**), başlangıç tarihine göre
+     sıralı; tarihler aynı olduğu için önce P1. `organizationName` ve `categoryName` dolu.
+2. **Şehir filtresi**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects?city=Ankara'
+   ```
+   - Beklenen: sadece "Fidan Dikimi".
+3. **Kategori filtresi** (`1` = Çevre, `2` = başka bir kategori)
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects?category=1'
+   Send-Get 'http://localhost:8080/api/projects?category=2'
+   ```
+   - Beklenen: ilki iki proje, ikincisi boş liste `[]`.
+4. **Başlıkta arama (büyük/küçük harf duyarsız)**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects?q=caddebostan'
+   Send-Get 'http://localhost:8080/api/projects?q=FIDAN'
+   ```
+   - Beklenen: ilki sadece P1, ikincisi sadece P2.
+5. **Boş filtre yok sayılır**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects?q=&city='
+   ```
+   - Beklenen: 1. testteki gibi iki proje.
+6. **Hatalı filtre**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects?category=abc'
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Geçersiz istek"}`
+7. **Detay**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects/P1'
+   Send-Get 'http://localhost:8080/api/projects/P3'
+   ```
+   - Beklenen: ilki `STATUS 200` ve P1; ikincisi (iptal) `STATUS 404`, `{"message":"Proje bulunamadı"}`.
+8. **Bitmiş proje listede yok, detayda var.** Workbench'te:
+   ```sql
+   UPDATE imece.projects SET start_date = '2026-01-01', end_date = '2026-01-02' WHERE id = P2;
+   ```
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects'
+   Send-Get 'http://localhost:8080/api/projects/P2'
+   ```
+   - Beklenen: liste sadece P1; detay `STATUS 200` ve `completed` = `true`.
+   - Geri al: `UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P2;`
+9. **Swagger**: `http://localhost:8080/swagger-ui.html` sayfasını yenile.
+   - Beklenen: `project-controller` (2 GET) ve `org-project-controller` (7 endpoint) grupları.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
