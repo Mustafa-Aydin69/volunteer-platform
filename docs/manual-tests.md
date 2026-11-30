@@ -815,3 +815,428 @@ Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
 - [ ] Test 5
 - [ ] Test 6
 - [ ] Test 7
+
+---
+
+## 8.1: Kuruluş proje oluşturur
+
+- Commit'ler (eskiden yeniye):
+  - `c5d738f feat(project): add list of Turkish provinces`
+  - `af76a84 feat(project): add project request dto`
+  - `a0e954b feat(project): add project response dto`
+  - `d487cec feat(project): add project creation service`
+  - `f060778 feat(project): add organization project creation endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 7.2 ve 7.3 testleri yapılmış olmalı (Yeşil Adım onaylı, Mavi Pati reddedilmiş).
+  `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+Onaylı kuruluş olarak giriş yap. Her testte aynı gövdeyi küçük değişikliklerle kullanacağız:
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+function New-Project($changes) {
+    $p = @{ title='Caddebostan Sahil Temizliği'; description='Sahildeki çöpleri topluyoruz.'
+            categoryId=1; city='İstanbul'; address='Caddebostan Sahili, Kadıköy'
+            startDate='2026-12-20'; endDate='2026-12-20'; quota=20 }
+    if ($changes) { foreach ($k in $changes.Keys) { $p[$k] = $changes[$k] } }
+    $p
+}
+```
+- Beklenen: `STATUS 200`, `user.organizationStatus` = `APPROVED`.
+- `categoryId=1` "Çevre" olmalı; `Send-Get 'http://localhost:8080/api/categories'` ile kontrol et,
+  farklıysa `New-Project` içindeki `1`'i Çevre'nin id'siyle değiştir.
+- Testi 20 Aralık 2026'dan sonra yapıyorsan tarihleri ileri bir güne çek.
+
+### Testler
+1. **Başarılı oluşturma**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='  Caddebostan Sahil Temizliği  ' })
+   ```
+   - Beklenen: `STATUS 201`, `title` boşluksuz, `status` = `DRAFT`, `categoryName` = `Çevre`,
+     `organizationName` = `Yeşil Adım Derneği`, `approvedCount` = 0, `remainingQuota` = 20,
+     `completed` = `false`.
+2. **Geçersiz şehir**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ city='istanbul' })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Geçersiz şehir"}` (küçük harfli "istanbul" listede yok).
+3. **Olmayan kategori**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ categoryId=9999 })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Kategori bulunamadı"}`
+4. **Geçmiş başlangıç tarihi**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ startDate='2026-01-01' })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Başlangıç tarihi geçmişte olamaz"}`
+5. **Bitiş başlangıçtan önce**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ endDate='2026-12-19' })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Bitiş tarihi başlangıç tarihinden önce olamaz"}`
+6. **Kontenjan sınırı**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ quota=0 })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"quota: Kontenjan en az 1 olmalı"}`
+7. **Eksik alan**
+   ```powershell
+   $p = New-Project; $p.Remove('quota')
+   Send-Json Post 'http://localhost:8080/api/org/projects' $p
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"quota: Kontenjan boş olamaz"}`
+8. **Onaysız kuruluş**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project)
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Kuruluşunuz henüz onaylanmadı"}`
+9. **Gönüllü proje açamaz**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project)
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
+
+---
+
+## 8.2: Kuruluş projelerini listeler ve tek projeyi görür
+
+- Commit'ler (eskiden yeniye):
+  - `c0a8fb7 feat(application): add approved application count queries`
+  - `35b793d feat(project): add owner-scoped project queries`
+  - `c3ed2b8 feat(project): add organization project listing to service`
+  - `8b9882a feat(project): add organization project list and detail endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 8.1 testleri yapılmış olmalı (Yeşil Adım'ın 1 projesi var). `New-Project`,
+  `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+- Not: Bu fazda ilk elle yazılmış sorgu (`@Query`) var. Spring uygulama açılırken bu sorguyu
+  kontrol eder; sorgu hatalıysa uygulama hiç başlamaz. Uygulama açılıyorsa sorgu geçerli.
+
+### Hazırlık
+İkinci bir proje ekle ve iki projenin id'sini not al:
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='Fidan Dikimi'; city='Ankara'; quota=5 })
+```
+- Beklenen: `STATUS 201`. Aşağıda `P1` yerine "Caddebostan Sahil Temizliği"nin, `P2` yerine
+  "Fidan Dikimi"nin `id` değerini yaz.
+
+### Testler
+1. **Projelerim**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects'
+   ```
+   - Beklenen: `STATUS 200`, iki proje, en yeni üstte: önce "Fidan Dikimi", sonra
+     "Caddebostan Sahil Temizliği". İkisinde de `approvedCount` = 0.
+2. **Tek proje**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects/P1'
+   ```
+   - Beklenen: `STATUS 200`, `title` = `Caddebostan Sahil Temizliği`.
+3. **Olmayan proje**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects/9999'
+   ```
+   - Beklenen: `STATUS 404`, `{"message":"Proje bulunamadı"}`
+4. **Onaylı başvuru sayısı (toplu sorgu).** Başvuru endpoint'i henüz yok; MySQL Workbench'te
+   Elif adına onaylı bir başvuru ekle (`P1` yerine gerçek id'yi yaz):
+   ```sql
+   INSERT INTO imece.applications (project_id, volunteer_id, motivation, status, applied_at)
+   VALUES (P1, (SELECT id FROM imece.users WHERE email = 'elif@test.com'),
+           'Test', 'APPROVED', NOW());
+   ```
+   - Beklenen (Output): `1 row(s) affected`.
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects'
+   Send-Get 'http://localhost:8080/api/org/projects/P1'
+   ```
+   - Beklenen: listede Caddebostan için `approvedCount` = 1, `remainingQuota` = 19;
+     Fidan Dikimi için `approvedCount` = 0, `remainingQuota` = 5. Tek proje yanıtı da 1 ve 19.
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+5. **Başka kuruluşun projesi görünmez**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/projects/P1'
+   Send-Get 'http://localhost:8080/api/org/projects'
+   ```
+   - Beklenen: ikinci komut `STATUS 404`, `{"message":"Proje bulunamadı"}` (403 değil);
+     üçüncü komut `STATUS 200` ve boş liste `[]`.
+6. **Gönüllü erişemez**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/projects'
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+
+---
+
+## 8.3: Kuruluş projeyi günceller ve yayınlar
+
+- Commit'ler (eskiden yeniye):
+  - `6e432cb feat(project): add project update and publish to service`
+  - `6ea004f feat(project): add project update and publish endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 8.2 testleri yapılmış olmalı. `P1` = Caddebostan, `P2` = Fidan Dikimi id'leri.
+  `New-Project`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+```
+
+### Testler
+1. **Başarılı güncelleme**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project @{ title='Caddebostan Sahil Temizliği 2'; quota=25 })
+   ```
+   - Beklenen: `STATUS 200`, `title` yeni, `quota` = 25, `status` = `DRAFT` (güncelleme durumu değiştirmez).
+2. **Başlangıç tarihi geçmişe alınamaz**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project @{ startDate='2026-01-01' })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Başlangıç tarihi geçmişte olamaz"}`
+3. **Kontenjan onaylı gönüllü sayısının altına düşmez.** Workbench'te iki onaylı başvuru ekle:
+   ```sql
+   INSERT INTO imece.applications (project_id, volunteer_id, motivation, status, applied_at)
+   SELECT P1, id, 'Test', 'APPROVED', NOW() FROM imece.users
+   WHERE email IN ('elif@test.com', 'mavipati@test.com');
+   ```
+   - Beklenen (Output): `2 row(s) affected`.
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project @{ quota=1 })
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project @{ quota=2 })
+   ```
+   - Beklenen: ilki `STATUS 409`,
+     `{"message":"Kontenjan onaylı gönüllü sayısının (2) altına düşürülemez"}`;
+     ikincisi `STATUS 200`, `approvedCount` = 2, `remainingQuota` = 0.
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+4. **Yayınlama**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P1/publish'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `PUBLISHED`.
+5. **Tekrar yayınlama**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P1/publish'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Proje zaten yayında"}`
+6. **Yayındaki proje düzenlenebilir**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project @{ quota=20 })
+   ```
+   - Beklenen: `STATUS 200`, `status` hâlâ `PUBLISHED`, `quota` = 20.
+7. **Bitmiş proje kilitli.** Workbench'te Fidan Dikimi'ni geçmişe çek:
+   ```sql
+   UPDATE imece.projects SET start_date = '2026-01-01', end_date = '2026-01-02' WHERE id = P2;
+   ```
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P2' (New-Project @{ title='Fidan Dikimi' })
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P2/publish'
+   Send-Get 'http://localhost:8080/api/org/projects/P2'
+   ```
+   - Beklenen: ilki `STATUS 409`, `{"message":"Bitmiş proje düzenlenemez"}`; ikincisi `STATUS 409`,
+     `{"message":"Bitmiş proje yayınlanamaz"}`; üçüncüsü `STATUS 200` ve `completed` = `true`.
+   - Geri al (Workbench): `UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P2;`
+8. **Başka kuruluş güncelleyemez**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Json Put 'http://localhost:8080/api/org/projects/P1' (New-Project)
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P1/publish'
+   ```
+   - Beklenen: ikisi de `STATUS 404`, `{"message":"Proje bulunamadı"}`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+
+---
+
+## 8.4: Kuruluş projeyi iptal eder ve siler
+
+- Commit'ler (eskiden yeniye):
+  - `5dd97b1 feat(application): add project application existence check`
+  - `76145b2 feat(project): add project cancel and delete to service`
+  - `13025fe feat(project): add project cancel and delete endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 8.3 testleri yapılmış olmalı. P1 (Caddebostan) yayında kalmalı; 8.5'te herkese açık
+  listede kullanılacak, bu yüzden aşağıdaki testler yeni iki projeyle yapılır.
+  `New-Project`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='İptal Testi' })
+Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='Silme Testi' })
+```
+- Beklenen: iki kez `STATUS 201`. Aşağıda `P3` yerine "İptal Testi"nin, `P4` yerine
+  "Silme Testi"nin `id` değerini yaz.
+
+### Testler
+1. **Başvurusu olmayan proje silinir**
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/org/projects/P4'
+   Send-Get 'http://localhost:8080/api/org/projects/P4'
+   ```
+   - Beklenen: ilki `STATUS 204` (boş gövde), ikincisi `STATUS 404`.
+2. **Başvurusu olan proje silinemez.** Workbench'te bekleyen bir başvuru ekle:
+   ```sql
+   INSERT INTO imece.applications (project_id, volunteer_id, motivation, status, applied_at)
+   VALUES (P3, (SELECT id FROM imece.users WHERE email = 'elif@test.com'), 'Test', 'PENDING', NOW());
+   ```
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/org/projects/P3'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Başvurusu olan proje silinemez, iptal edebilirsiniz"}`
+3. **İptal**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P3/cancel'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `CANCELLED`.
+4. **Tekrar iptal**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P3/cancel'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Proje zaten iptal edilmiş"}`
+5. **İptal edilen proje kilitli**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P3' (New-Project @{ title='İptal Testi' })
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P3/publish'
+   ```
+   - Beklenen: `STATUS 409` `{"message":"İptal edilmiş proje düzenlenemez"}` ve
+     `STATUS 409` `{"message":"İptal edilmiş proje yayınlanamaz"}`.
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+6. **Projede kullanılan kategori silinemez** (6.4'te ertelenen test). P1'in kategorisi Çevre:
+   ```powershell
+   Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/1'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kategori projelerde kullanıldığı için silinemez"}`
+     (`1` yerine Çevre'nin id'si).
+7. **Başka kuruluş iptal edemez, silemez**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P1/cancel'
+   Send-Json Delete 'http://localhost:8080/api/org/projects/P1'
+   ```
+   - Beklenen: ikisi de `STATUS 404`, `{"message":"Proje bulunamadı"}`. P1 hâlâ yayında.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+
+---
+
+## 8.5: Herkese açık proje listesi ve detayı
+
+- Commit'ler (eskiden yeniye):
+  - `4449a34 feat(project): add public project search queries`
+  - `147630c feat(project): add public project list and detail to service`
+  - `6b5505e feat(project): add public project list and detail endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 8.4 testleri yapılmış olmalı. P1 (Caddebostan, İstanbul, yayında), P2 (Fidan Dikimi,
+  Ankara, taslak), P3 (İptal Testi, iptal). İkisi de "Çevre" kategorisinde.
+
+### Hazırlık
+Fidan Dikimi'ni de yayınla, sonra token'ı sil (herkese açık adresler token istemez):
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/projects/P2/publish'
+$global:token = ''
+```
+- Beklenen: `STATUS 200`, `status` = `PUBLISHED`.
+
+### Testler
+1. **Filtresiz liste (token yok)**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects'
+   ```
+   - Beklenen: `STATUS 200`, sadece P1 ve P2 (iptal edilen P3 **yok**), başlangıç tarihine göre
+     sıralı; tarihler aynı olduğu için önce P1. `organizationName` ve `categoryName` dolu.
+2. **Şehir filtresi**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects?city=Ankara'
+   ```
+   - Beklenen: sadece "Fidan Dikimi".
+3. **Kategori filtresi** (`1` = Çevre, `2` = başka bir kategori)
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects?category=1'
+   Send-Get 'http://localhost:8080/api/projects?category=2'
+   ```
+   - Beklenen: ilki iki proje, ikincisi boş liste `[]`.
+4. **Başlıkta arama (büyük/küçük harf duyarsız)**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects?q=caddebostan'
+   Send-Get 'http://localhost:8080/api/projects?q=FIDAN'
+   ```
+   - Beklenen: ilki sadece P1, ikincisi sadece P2.
+5. **Boş filtre yok sayılır**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects?q=&city='
+   ```
+   - Beklenen: 1. testteki gibi iki proje.
+6. **Hatalı filtre**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects?category=abc'
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Geçersiz istek"}`
+7. **Detay**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects/P1'
+   Send-Get 'http://localhost:8080/api/projects/P3'
+   ```
+   - Beklenen: ilki `STATUS 200` ve P1; ikincisi (iptal) `STATUS 404`, `{"message":"Proje bulunamadı"}`.
+8. **Bitmiş proje listede yok, detayda var.** Workbench'te:
+   ```sql
+   UPDATE imece.projects SET start_date = '2026-01-01', end_date = '2026-01-02' WHERE id = P2;
+   ```
+   ```powershell
+   Send-Get 'http://localhost:8080/api/projects'
+   Send-Get 'http://localhost:8080/api/projects/P2'
+   ```
+   - Beklenen: liste sadece P1; detay `STATUS 200` ve `completed` = `true`.
+   - Geri al: `UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P2;`
+9. **Swagger**: `http://localhost:8080/swagger-ui.html` sayfasını yenile.
+   - Beklenen: `project-controller` (2 GET) ve `org-project-controller` (7 endpoint) grupları.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
