@@ -26,6 +26,27 @@ public interface HourLogRepository extends JpaRepository<HourLog, Long> {
             "application.project.organization", "application.volunteer"})
     Optional<HourLog> findByIdAndApplicationVolunteerId(Long id, Long volunteerId);
 
+    // Logs on the organization's own projects. A null filter switches its condition off, as in
+    // ApplicationRepository.findForOrganization. Oldest first: the queue is worked from the top.
+    @EntityGraph(attributePaths = {"application", "application.project",
+            "application.project.organization", "application.volunteer"})
+    @Query("""
+            select h from HourLog h
+            where h.application.project.organization.user.id = :userId
+              and (:projectId is null or h.application.project.id = :projectId)
+              and (:status is null or h.status = :status)
+            order by h.workDate asc, h.id asc
+            """)
+    List<HourLog> findForOrganization(@Param("userId") Long userId,
+                                      @Param("projectId") Long projectId,
+                                      @Param("status") HourLogStatus status);
+
+    // Ownership walks log, application, project, organization, user: another organization's
+    // log is simply "not found".
+    @EntityGraph(attributePaths = {"application", "application.project",
+            "application.project.organization", "application.volunteer"})
+    Optional<HourLog> findByIdAndApplicationProjectOrganizationUserId(Long id, Long userId);
+
     // Hours already claimed for one day of one application, for the daily cap. The caller
     // passes the statuses that count (rejected logs do not). excludeId leaves out the log
     // being edited so its old value is not counted twice; null on create. coalesce turns
