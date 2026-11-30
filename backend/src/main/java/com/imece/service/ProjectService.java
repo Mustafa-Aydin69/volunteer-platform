@@ -17,6 +17,7 @@ import com.imece.repository.ProjectRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -44,6 +45,24 @@ public class ProjectService {
         this.organizationRepository = organizationRepository;
         this.categoryRepository = categoryRepository;
         this.applicationRepository = applicationRepository;
+    }
+
+    // Public list: published projects that have not ended, soonest first. Blank filters are
+    // treated as "not given", so "?city=" behaves the same as no city parameter.
+    @Transactional(readOnly = true)
+    public List<ProjectResponse> getPublished(Long categoryId, String city, String q) {
+        List<Project> projects = projectRepository.search(
+                ProjectStatus.PUBLISHED, today(), categoryId, blankToNull(city), blankToNull(q));
+        return toResponses(projects);
+    }
+
+    // Finished projects stay reachable here (shown as completed); drafts and cancelled
+    // projects are hidden as if they did not exist.
+    @Transactional(readOnly = true)
+    public ProjectResponse getPublishedProject(Long projectId) {
+        Project project = projectRepository.findByIdAndStatus(projectId, ProjectStatus.PUBLISHED)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proje bulunamadı"));
+        return ProjectResponse.from(project, countApproved(project.getId()), today());
     }
 
     // All of the organization's projects in every status, newest first. An organization that
@@ -222,6 +241,10 @@ public class ProjectService {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                     "Bitiş tarihi başlangıç tarihinden önce olamaz");
         }
+    }
+
+    private static String blankToNull(String value) {
+        return StringUtils.hasText(value) ? value.trim() : null;
     }
 
     private LocalDate today() {
