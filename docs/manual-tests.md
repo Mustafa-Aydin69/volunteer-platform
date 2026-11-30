@@ -815,3 +815,97 @@ Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
 - [ ] Test 5
 - [ ] Test 6
 - [ ] Test 7
+
+---
+
+## 8.1: Kuruluş proje oluşturur
+
+- Commit'ler (eskiden yeniye):
+  - `c5d738f feat(project): add list of Turkish provinces`
+  - `af76a84 feat(project): add project request dto`
+  - `a0e954b feat(project): add project response dto`
+  - `d487cec feat(project): add project creation service`
+  - `f060778 feat(project): add organization project creation endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 7.2 ve 7.3 testleri yapılmış olmalı (Yeşil Adım onaylı, Mavi Pati reddedilmiş).
+  `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+Onaylı kuruluş olarak giriş yap. Her testte aynı gövdeyi küçük değişikliklerle kullanacağız:
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+function New-Project($changes) {
+    $p = @{ title='Caddebostan Sahil Temizliği'; description='Sahildeki çöpleri topluyoruz.'
+            categoryId=1; city='İstanbul'; address='Caddebostan Sahili, Kadıköy'
+            startDate='2026-12-20'; endDate='2026-12-20'; quota=20 }
+    if ($changes) { foreach ($k in $changes.Keys) { $p[$k] = $changes[$k] } }
+    $p
+}
+```
+- Beklenen: `STATUS 200`, `user.organizationStatus` = `APPROVED`.
+- `categoryId=1` "Çevre" olmalı; `Send-Get 'http://localhost:8080/api/categories'` ile kontrol et,
+  farklıysa `New-Project` içindeki `1`'i Çevre'nin id'siyle değiştir.
+- Testi 20 Aralık 2026'dan sonra yapıyorsan tarihleri ileri bir güne çek.
+
+### Testler
+1. **Başarılı oluşturma**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='  Caddebostan Sahil Temizliği  ' })
+   ```
+   - Beklenen: `STATUS 201`, `title` boşluksuz, `status` = `DRAFT`, `categoryName` = `Çevre`,
+     `organizationName` = `Yeşil Adım Derneği`, `approvedCount` = 0, `remainingQuota` = 20,
+     `completed` = `false`.
+2. **Geçersiz şehir**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ city='istanbul' })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Geçersiz şehir"}` (küçük harfli "istanbul" listede yok).
+3. **Olmayan kategori**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ categoryId=9999 })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Kategori bulunamadı"}`
+4. **Geçmiş başlangıç tarihi**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ startDate='2026-01-01' })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Başlangıç tarihi geçmişte olamaz"}`
+5. **Bitiş başlangıçtan önce**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ endDate='2026-12-19' })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Bitiş tarihi başlangıç tarihinden önce olamaz"}`
+6. **Kontenjan sınırı**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ quota=0 })
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"quota: Kontenjan en az 1 olmalı"}`
+7. **Eksik alan**
+   ```powershell
+   $p = New-Project; $p.Remove('quota')
+   Send-Json Post 'http://localhost:8080/api/org/projects' $p
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"quota: Kontenjan boş olamaz"}`
+8. **Onaysız kuruluş**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project)
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Kuruluşunuz henüz onaylanmadı"}`
+9. **Gönüllü proje açamaz**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project)
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
