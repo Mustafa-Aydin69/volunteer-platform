@@ -5,8 +5,11 @@ import com.imece.dto.ProjectResponse;
 import com.imece.entity.Category;
 import com.imece.entity.Organization;
 import com.imece.entity.Project;
+import com.imece.entity.enums.ApplicationStatus;
 import com.imece.entity.enums.OrganizationStatus;
 import com.imece.exception.ApiException;
+import com.imece.repository.ApplicationRepository;
+import com.imece.repository.ApplicationRepository.ProjectCount;
 import com.imece.repository.CategoryRepository;
 import com.imece.repository.OrganizationRepository;
 import com.imece.repository.ProjectRepository;
@@ -16,6 +19,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class ProjectService {
@@ -27,13 +33,30 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final OrganizationRepository organizationRepository;
     private final CategoryRepository categoryRepository;
+    private final ApplicationRepository applicationRepository;
 
     public ProjectService(ProjectRepository projectRepository,
                           OrganizationRepository organizationRepository,
-                          CategoryRepository categoryRepository) {
+                          CategoryRepository categoryRepository,
+                          ApplicationRepository applicationRepository) {
         this.projectRepository = projectRepository;
         this.organizationRepository = organizationRepository;
         this.categoryRepository = categoryRepository;
+        this.applicationRepository = applicationRepository;
+    }
+
+    // All of the organization's projects in every status, newest first. An organization that
+    // is not approved yet can still call this; it simply has no projects.
+    @Transactional(readOnly = true)
+    public List<ProjectResponse> getMyProjects(Long userId) {
+        List<Project> projects = projectRepository.findAllByOrganizationUserIdOrderByCreatedAtDesc(userId);
+        return toResponses(projects);
+    }
+
+    @Transactional(readOnly = true)
+    public ProjectResponse getMyProject(Long userId, Long projectId) {
+        Project project = findOwnProject(userId, projectId);
+        return ProjectResponse.from(project, countApproved(project.getId()), today());
     }
 
     // New projects start as DRAFT; publishing is a separate step.
@@ -57,6 +80,32 @@ public class ProjectService {
                 request.endDate(),
                 request.quota()));
         return ProjectResponse.from(project, 0, today);
+    }
+
+    // 404 for both "does not exist" and "belongs to another organization".
+    private Project findOwnProject(Long userId, Long projectId) {
+        return projectRepository.findByIdAndOrganizationUserId(projectId, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proje bulunamadı"));
+    }
+
+    private long countApproved(Long projectId) {
+        return applicationRepository.countByProjectIdAndStatus(projectId, ApplicationStatus.APPROVED);
+    }
+
+    // Two queries for any list size: the projects (with organization and category) and one
+    // grouped count of approved applications.
+    private List<ProjectResponse> toResponses(List<Project> projects) {
+        if (projects.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = projects.stream().map(Project::getId).toList();
+        Map<Long, Long> approved = applicationRepository
+                .countByProjectIds(ids, ApplicationStatus.APPROVED).stream()
+                .collect(Collectors.toMap(ProjectCount::getProjectId, ProjectCount::getTotal));
+        LocalDate today = today();
+        return projects.stream()
+                .map(p -> ProjectResponse.from(p, approved.getOrDefault(p.getId(), 0L), today))
+                .toList();
     }
 
     private Organization findApprovedOrganization(Long userId) {
