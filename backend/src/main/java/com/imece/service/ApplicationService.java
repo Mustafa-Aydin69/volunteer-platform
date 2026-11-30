@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -64,6 +65,32 @@ public class ApplicationService {
             application = applicationRepository.save(
                     new Application(project, findUser(userId), motivation));
         }
+        return ApplicationResponse.from(application, today);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ApplicationResponse> getMine(Long userId) {
+        LocalDate today = today();
+        return applicationRepository.findAllByVolunteerIdOrderByAppliedAtDesc(userId).stream()
+                .map(application -> ApplicationResponse.from(application, today))
+                .toList();
+    }
+
+    // Allowed only before the project starts: after that the organization is counting on
+    // the volunteer. The approved seat is freed simply because the status leaves APPROVED.
+    @Transactional
+    public ApplicationResponse withdraw(Long userId, Long applicationId) {
+        Application application = applicationRepository.findByIdAndVolunteerId(applicationId, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Başvuru bulunamadı"));
+        ApplicationStatus status = application.getStatus();
+        if (status != ApplicationStatus.PENDING && status != ApplicationStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bu başvuru geri çekilemez");
+        }
+        LocalDate today = today();
+        if (!application.getProject().getStartDate().isAfter(today)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Başlamış projeden başvuru geri çekilemez");
+        }
+        application.setStatus(ApplicationStatus.WITHDRAWN);
         return ApplicationResponse.from(application, today);
     }
 
