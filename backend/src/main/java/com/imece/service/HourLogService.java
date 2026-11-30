@@ -2,6 +2,7 @@ package com.imece.service;
 
 import com.imece.dto.HourLogRequest;
 import com.imece.dto.HourLogResponse;
+import com.imece.dto.ParticipantResponse;
 import com.imece.dto.RejectRequest;
 import com.imece.entity.Application;
 import com.imece.entity.HourLog;
@@ -13,6 +14,7 @@ import com.imece.exception.ApiException;
 import com.imece.repository.ApplicationRepository;
 import com.imece.repository.CertificateRepository;
 import com.imece.repository.HourLogRepository;
+import com.imece.repository.ProjectRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 public class HourLogService {
@@ -37,13 +42,16 @@ public class HourLogService {
     private final HourLogRepository hourLogRepository;
     private final ApplicationRepository applicationRepository;
     private final CertificateRepository certificateRepository;
+    private final ProjectRepository projectRepository;
 
     public HourLogService(HourLogRepository hourLogRepository,
                           ApplicationRepository applicationRepository,
-                          CertificateRepository certificateRepository) {
+                          CertificateRepository certificateRepository,
+                          ProjectRepository projectRepository) {
         this.hourLogRepository = hourLogRepository;
         this.applicationRepository = applicationRepository;
         this.certificateRepository = certificateRepository;
+        this.projectRepository = projectRepository;
     }
 
     // The application lookup includes the volunteer id, so hours can only be logged on the
@@ -125,6 +133,35 @@ public class HourLogService {
         log.setRejectionReason(StringUtils.hasText(reason) ? reason.trim() : null);
         log.setDecidedAt(LocalDateTime.now());
         return HourLogResponse.from(log);
+    }
+
+    // Two queries whatever the roster size: the approved applications, then every total in
+    // one grouped sum. The map joins them in memory; a volunteer without logs gets 0 / 0.
+    @Transactional(readOnly = true)
+    public List<ParticipantResponse> getParticipants(Long userId, Long projectId) {
+        // Unlike the list filters, this is a lookup of one project, so a foreign id is a 404.
+        projectRepository.findByIdAndOrganizationUserId(projectId, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proje bulunamadı"));
+
+        Map<Long, HourLogRepository.ApplicationHours> totals = hourLogRepository
+                .sumHoursByApplication(projectId, HourLogStatus.APPROVED, HourLogStatus.PENDING).stream()
+                .collect(Collectors.toMap(HourLogRepository.ApplicationHours::getApplicationId,
+                        Function.identity()));
+
+        return applicationRepository
+                .findAllByProjectIdAndStatusOrderByVolunteerFullNameAsc(projectId, ApplicationStatus.APPROVED)
+                .stream()
+                .map(application -> {
+                    HourLogRepository.ApplicationHours hours = totals.get(application.getId());
+                    return ParticipantResponse.from(application,
+                            hours == null ? BigDecimal.ZERO : orZero(hours.getApprovedHours()),
+                            hours == null ? BigDecimal.ZERO : orZero(hours.getPendingHours()));
+                })
+                .toList();
+    }
+
+    private BigDecimal orZero(BigDecimal value) {
+        return value == null ? BigDecimal.ZERO : value;
     }
 
     private HourLog findForOrganization(Long userId, Long logId) {
