@@ -36,6 +36,12 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     @EntityGraph(attributePaths = {"project", "project.organization", "volunteer"})
     Optional<Application> findByIdAndProjectOrganizationUserId(Long id, Long userId);
 
+    // A project's participants: its applications in one status (APPROVED for the participant
+    // list), with the volunteer loaded in the same query. Sorted by name for a stable roster.
+    @EntityGraph(attributePaths = {"volunteer"})
+    List<Application> findAllByProjectIdAndStatusOrderByVolunteerFullNameAsc(Long projectId,
+                                                                            ApplicationStatus status);
+
     // Applications to the organization's own projects, oldest first so the queue is handled
     // in arrival order. Ownership walks project.organization.user, so another organization's
     // project id simply matches nothing. A null filter switches its condition off.

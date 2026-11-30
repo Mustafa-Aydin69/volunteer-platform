@@ -1688,3 +1688,521 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
 - [ ] Test 10
 - [ ] Test 11
 - [ ] Test 12
+
+---
+
+## 10.1: Gönüllü saat girer
+
+- Commit'ler (eskiden yeniye):
+  - `2eeb38a feat(certificate): add certificate repository with application lookup`
+  - `68737f4 feat(hours): add hour log repository with daily total query`
+  - `ae3501e feat(hours): add hour log request`
+  - `254889a feat(hours): add hour log response`
+  - `e46365f feat(hours): add hour log creation to service`
+  - `f37ad6b feat(hours): add volunteer endpoint to log hours`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 9.4 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında, tarihleri
+  2026-12-20. `elif@test.com`, `can@test.com` ve `yesiladim@test.com` var.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+```
+- Beklenen: iki kez `STATUS 201`, sonra `STATUS 200`. `id`'leri not et: `A1` (Elif, P1, onaylı),
+  `A2` (Can, P2, bekliyor). Onay komutunda `A1` yerine gerçek sayıyı yaz.
+- Saat girebilmek için P1 geçmişte başlamış olmalı. Workbench'te:
+  ```sql
+  UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = P1;
+  ```
+- Sonra Elif olarak gir: `Send-Login @{ email='elif@test.com'; password='sifre1234' }`
+
+### Testler
+1. **Geçerli kayıt**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3; note='  Fidan dikimi  ' }
+   ```
+   - Beklenen: `STATUS 201`, `status` = `PENDING`, `hours` = `3`, `note` = `Fidan dikimi` (boşluklar
+     kırpılmış), `projectTitle` P1'in başlığı, `organizationName` = `Yeşil Adım Derneği`,
+     `volunteerName` Elif'in adı, `createdAt` dolu, `decidedAt` = `null`. `id`'yi `H1` olarak not et.
+2. **Bugünün tarihi girilebilir**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate=(Get-Date -Format 'yyyy-MM-dd'); hours=1 }
+   ```
+   - Beklenen: `STATUS 201`, `note` = `null`.
+3. **İleri tarih**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate=(Get-Date).AddDays(1).ToString('yyyy-MM-dd'); hours=1 }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"İleri bir tarihe saat girilemez"}`
+   - Not: Testi 20 Aralık'tan sonra yaparsan yarın proje dışında kalır ve test 4'teki mesajı
+     görürsün; o durumda `end_date`'i ileri al.
+4. **Proje aralığı dışında**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-10'; hours=1 }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Tarih proje tarihleri arasında olmalıdır"}`
+5. **Hatalı saat değerleri** (dördünü sırayla gönder)
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=0 }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=13 }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=1.25 }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=1.3 }
+   ```
+   - Beklenen: dördü de `STATUS 400`, sırayla:
+     - `{"message":"hours: Saat en az 0,5 olmalıdır"}`
+     - `{"message":"hours: Saat en fazla 12 olabilir"}`
+     - `{"message":"hours: Saat en fazla bir ondalık basamak içerebilir"}`
+     - `{"message":"Saat 0,5'in katı olmalıdır"}`
+6. **Eksik alan**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; hours=2 }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"workDate: Tarih boş olamaz"}`
+7. **Günlük 12 saat sınırı.** 2026-11-25'te zaten 3 saat var (test 1).
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=9 }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=0.5 }
+   ```
+   - Beklenen: ilki `STATUS 201` (toplam tam 12, sınır dahil), `id`'yi `H2` olarak not et. İkincisi
+     `STATUS 409`, `{"message":"Bir gün için toplam saat 12'yi geçemez"}`.
+8. **Reddedilen kayıt sınıra sayılmaz.** Kuruluş reddi 10.3'te geliyor; şimdilik Workbench'te:
+   ```sql
+   UPDATE imece.hour_logs SET status = 'REJECTED' WHERE id = H2;
+   ```
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=9 }
+   ```
+   - Beklenen: `STATUS 201` (sayılan toplam 3 + 9 = 12).
+9. **Onaysız ve başkasının başvurusu**
+   ```powershell
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A2; workDate='2026-11-25'; hours=1 }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=1 }
+   ```
+   - Beklenen: ilki `STATUS 409` `{"message":"Sadece onaylı başvurulara saat girilebilir"}`, ikincisi
+     `STATUS 404` `{"message":"Başvuru bulunamadı"}` (Elif'in başvurusu Can'e görünmez).
+10. **İptal edilmiş proje**
+    ```sql
+    UPDATE imece.projects SET status = 'CANCELLED' WHERE id = P1;
+    ```
+    ```powershell
+    Send-Login @{ email='elif@test.com'; password='sifre1234' }
+    Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=1 }
+    ```
+    - Beklenen: `STATUS 409`, `{"message":"İptal edilmiş projeye saat girilemez"}`
+    - Geri al: `UPDATE imece.projects SET status = 'PUBLISHED' WHERE id = P1;`
+11. **Belge varsa giriş kapalı.** Belge fazı henüz yok; Workbench'te elle belge ekle:
+    ```sql
+    INSERT INTO imece.certificates (application_id, code, total_hours, issued_at)
+    VALUES (A1, 'TEST-0001', 0, NOW());
+    ```
+    ```powershell
+    Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=1 }
+    ```
+    - Beklenen: `STATUS 409`, `{"message":"Belge oluşturulduğu için saat girişi kapandı"}`
+    - Geri al: `DELETE FROM imece.certificates WHERE code = 'TEST-0001';`
+12. **Kuruluş saat giremez**
+    ```powershell
+    Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+    Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=1 }
+    ```
+    - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+13. **Swagger**: sayfayı yenile.
+    - Beklenen: yeni `volunteer-hour-controller` grubunda 1 endpoint (POST `/api/volunteer/hours`).
+    - Temizlik (Workbench, bu sırayla; saat kayıtları başvuruya bağlı olduğu için önce onlar silinir):
+      ```sql
+      DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+      DELETE FROM imece.applications WHERE motivation = 'Test';
+      UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;
+      ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
+- [ ] Test 10
+- [ ] Test 11
+- [ ] Test 12
+- [ ] Test 13
+
+---
+
+## 10.2: Gönüllü saatlerini listeler, düzenler, siler
+
+- Commit'ler (eskiden yeniye):
+  - `80c37f1 feat(hours): add volunteer-owned hour log lookups`
+  - `05093fe feat(hours): add list, update and delete to service`
+  - `0c1ac10 feat(hours): add volunteer list, update and delete endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 10.1 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) yayında.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/applications/A2/approve'
+```
+- Beklenen: iki kez `STATUS 201`, iki kez `STATUS 200`. `A1` (Elif, P1), `A2` (Can, P1).
+- Workbench'te:
+  ```sql
+  UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = P1;
+  ```
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3; note='Test' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=2 }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-27'; hours=1 }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A2; workDate='2026-11-25'; hours=5 }
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+```
+- Beklenen: dört kez `STATUS 201`. `id`'leri not et: `H1` (25 Kasım), `H2` (26 Kasım), `H3`
+  (27 Kasım), `H4` (Can).
+
+### Testler
+1. **Liste**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/volunteer/hours'
+   ```
+   - Beklenen: `STATUS 200`, sadece Elif'in 3 kaydı, sıra `H3`, `H2`, `H1` (en yeni gün üstte).
+     Can'in `H4` kaydı yok.
+2. **Düzenleme**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/volunteer/hours/H1' @{ applicationId=A1; workDate='2026-11-25'; hours=4; note='  Güncel  ' }
+   ```
+   - Beklenen: `STATUS 200`, `hours` = `4`, `note` = `Güncel`, `status` = `PENDING`, `id` hâlâ `H1`.
+3. **Kendi eski saati sınıra iki kez sayılmaz**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/volunteer/hours/H1' @{ applicationId=A1; workDate='2026-11-25'; hours=12 }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=0.5 }
+   ```
+   - Beklenen: ilki `STATUS 200`, `hours` = `12` (4 + 12 = 16 sayılsaydı 409 olurdu). İkincisi
+     `STATUS 409`, `{"message":"Bir gün için toplam saat 12'yi geçemez"}`.
+4. **Düzenlemede de kurallar geçerli**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/volunteer/hours/H1' @{ applicationId=A1; workDate='2026-11-10'; hours=2 }
+   Send-Json Put 'http://localhost:8080/api/volunteer/hours/H1' @{ applicationId=A1; workDate='2026-11-25'; hours=1.3 }
+   ```
+   - Beklenen: ikisi de `STATUS 400`; sırayla `{"message":"Tarih proje tarihleri arasında olmalıdır"}`
+     ve `{"message":"Saat 0,5'in katı olmalıdır"}`.
+5. **Başvuru değiştirilemez**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/volunteer/hours/H1' @{ applicationId=A2; workDate='2026-11-25'; hours=2 }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"Kaydın başvurusu değiştirilemez"}`
+6. **Karara bağlanmış kayıt düzenlenmez, silinmez.** Kuruluş kararı 10.3'te geliyor; şimdilik
+   Workbench'te:
+   ```sql
+   UPDATE imece.hour_logs SET status = 'APPROVED' WHERE id = H2;
+   UPDATE imece.hour_logs SET status = 'REJECTED' WHERE id = H3;
+   ```
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/volunteer/hours/H2' @{ applicationId=A1; workDate='2026-11-26'; hours=3 }
+   Send-Json Delete 'http://localhost:8080/api/volunteer/hours/H2'
+   Send-Json Put 'http://localhost:8080/api/volunteer/hours/H3' @{ applicationId=A1; workDate='2026-11-27'; hours=2 }
+   Send-Json Delete 'http://localhost:8080/api/volunteer/hours/H3'
+   ```
+   - Beklenen: dördü de `STATUS 409`; PUT'larda `{"message":"Sadece bekleyen kayıtlar düzenlenebilir"}`,
+     DELETE'lerde `{"message":"Sadece bekleyen kayıtlar silinebilir"}`.
+7. **Bekleyen kaydı silme**
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/volunteer/hours/H1'
+   Send-Get 'http://localhost:8080/api/volunteer/hours'
+   ```
+   - Beklenen: ilki `STATUS 204` ve boş gövde. Liste `STATUS 200`, sadece `H3` ve `H2`.
+8. **Başkasının kaydı ve olmayan kayıt**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/volunteer/hours/H4' @{ applicationId=A2; workDate='2026-11-25'; hours=1 }
+   Send-Json Delete 'http://localhost:8080/api/volunteer/hours/H4'
+   Send-Json Delete 'http://localhost:8080/api/volunteer/hours/999999'
+   ```
+   - Beklenen: üçü de `STATUS 404`, `{"message":"Saat kaydı bulunamadı"}` (Elif, Can'in kaydını
+     göremez). Can'in kaydı silinmemiş olmalı: Workbench'te `SELECT * FROM imece.hour_logs WHERE id = H4;`
+     bir satır döner.
+9. **Kuruluş gönüllü listesini göremez**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/hours'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+10. **Swagger**: sayfayı yenile.
+    - Beklenen: `volunteer-hour-controller` grubunda 4 endpoint (POST, GET, PUT `/{id}`, DELETE `/{id}`).
+    - Temizlik (Workbench, bu sırayla):
+      ```sql
+      DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+      DELETE FROM imece.applications WHERE motivation = 'Test';
+      UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;
+      ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
+- [ ] Test 10
+
+---
+
+## 10.3: Kuruluş saat kayıtlarını listeler, onaylar, reddeder
+
+- Commit'ler (eskiden yeniye):
+  - `03ba5d3 feat(hours): add organization-owned hour log lookups`
+  - `5cf48ca feat(hours): add organization list, approve and reject to service`
+  - `c9b13ed feat(hours): add organization hour log endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 10.2 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/applications/A2/approve'
+Send-Json Patch 'http://localhost:8080/api/org/applications/A3/approve'
+```
+- Beklenen: üç kez `STATUS 201`, üç kez `STATUS 200`. `A1` (Elif, P1), `A2` (Elif, P2), `A3` (Can, P1).
+- Workbench'te:
+  ```sql
+  UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id IN (P1, P2);
+  ```
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3 }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=2 }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A2; workDate='2026-11-25'; hours=1 }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A3; workDate='2026-11-24'; hours=4 }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+```
+- Beklenen: dört kez `STATUS 201`. `id`'leri not et: `H1` (Elif, P1, 25 Kasım), `H2` (Elif, P1,
+  26 Kasım), `H3` (Elif, P2, 25 Kasım), `H4` (Can, P1, 24 Kasım).
+
+### Testler
+1. **Tüm liste**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/hours'
+   ```
+   - Beklenen: `STATUS 200`, 4 kayıt, sıra `H4`, `H1`, `H3`, `H2` (en eski gün üstte; aynı gün
+     olan `H1` ile `H3` id sırasıyla). Kayıtlarda `volunteerName` ve `volunteerEmail` dolu.
+2. **Proje filtresi**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/hours?projectId=P1'
+   Send-Get 'http://localhost:8080/api/org/hours?projectId=P2'
+   Send-Get 'http://localhost:8080/api/org/hours?projectId=999999'
+   ```
+   - Beklenen: üçü de `STATUS 200`; sırayla `H4`, `H1`, `H2` / sadece `H3` / boş liste `[]`.
+3. **Durum filtresi**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/hours?status=PENDING'
+   Send-Get 'http://localhost:8080/api/org/hours?status=YANLIS'
+   ```
+   - Beklenen: ilki `STATUS 200` ve 4 kayıt. İkincisi `STATUS 400`, `{"message":"Geçersiz istek"}`.
+4. **Başka kuruluş ve gönüllü** (karar vermeden önce)
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/hours'
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   ```
+   - Beklenen: liste `STATUS 200` ve `[]`; ilk onay `STATUS 404` `{"message":"Saat kaydı bulunamadı"}`;
+     ikinci onay `STATUS 403` `{"message":"Bu işlem için yetkiniz yok"}`.
+5. **Onay**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `APPROVED`, `decidedAt` dolu, `rejectionReason` = `null`.
+6. **Karar verilmiş kayda ikinci karar**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H1/reject'
+   ```
+   - Beklenen: ikisi de `STATUS 409`, `{"message":"Bu kayıt için karar zaten verildi"}`
+7. **Red (nedenli ve nedensiz)**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H2/reject' @{ reason='  Fotoğraf yok  ' }
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H4/reject'
+   ```
+   - Beklenen: ikisi de `STATUS 200`, `status` = `REJECTED`; `H2`'de `rejectionReason` = `Fotoğraf yok`
+     (boşluklar kırpılmış), `H4`'te `null`.
+8. **Neden çok uzun**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject' @{ reason=('a' * 256) }
+   ```
+   - Beklenen: `STATUS 400`, `{"message":"reason: Neden en fazla 255 karakter olabilir"}`
+9. **İptal edilmiş projede karar verilebilir**
+   ```sql
+   UPDATE imece.projects SET status = 'CANCELLED' WHERE id = P2;
+   ```
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H3/approve'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `APPROVED`.
+   - Geri al: `UPDATE imece.projects SET status = 'PUBLISHED' WHERE id = P2;`
+10. **Birleşik filtre**
+    ```powershell
+    Send-Get 'http://localhost:8080/api/org/hours?projectId=P1&status=REJECTED'
+    Send-Get 'http://localhost:8080/api/org/hours?status=APPROVED'
+    ```
+    - Beklenen: ilki `H4`, `H2`; ikincisi `H1`, `H3`.
+11. **Gönüllü kararı görür; reddedilen saat günlük sınıra sayılmaz**
+    ```powershell
+    Send-Login @{ email='elif@test.com'; password='sifre1234' }
+    Send-Get 'http://localhost:8080/api/volunteer/hours'
+    Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=12 }
+    ```
+    - Beklenen: listede `H1` `APPROVED`, `H2` `REJECTED` ve `rejectionReason` = `Fotoğraf yok`,
+      `H3` `APPROVED`. Yeni kayıt `STATUS 201` (26 Kasım'daki 2 saat reddedildiği için sayılmadı).
+12. **Swagger**: sayfayı yenile.
+    - Beklenen: yeni `org-hour-controller` grubunda 3 endpoint (GET, PATCH approve, PATCH reject).
+    - Temizlik (Workbench, bu sırayla):
+      ```sql
+      DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+      DELETE FROM imece.applications WHERE motivation = 'Test';
+      UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id IN (P1, P2);
+      ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
+- [ ] Test 10
+- [ ] Test 11
+- [ ] Test 12
+
+---
+
+## 10.4: Kuruluş proje katılımcılarını ve toplam saatlerini görür
+
+- Commit'ler (eskiden yeniye):
+  - `3bac896 feat(application): add project applications lookup by status`
+  - `caf85e9 feat(hours): add per-application hour totals query`
+  - `506c3e2 feat(hours): add participant response`
+  - `cc7c7f4 feat(hours): add project participants with hour totals to service`
+  - `2b1654b feat(hours): add project participants endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 10.3 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/applications/A2/approve'
+```
+- Beklenen: iki kez `STATUS 201`, iki kez `STATUS 200`. `A1` (Elif, P1), `A2` (Can, P1).
+- Workbench'te:
+  ```sql
+  UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = P1;
+  ```
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3 }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=2 }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-27'; hours=1.5 }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
+```
+- Beklenen: üç kez `STATUS 201`, iki kez `STATUS 200`. `H1` (3 saat, onaylı), `H2` (2 saat,
+  bekliyor), `H3` (1,5 saat, reddedildi). Can henüz saat girmedi.
+
+### Testler
+1. **Katılımcı listesi**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects/P1/participants'
+   ```
+   - Beklenen: `STATUS 200`, 2 kayıt, ada göre alfabetik (Can, sonra Elif).
+     - Can: `approvedHours` = `0`, `pendingHours` = `0` (hiç kaydı yok ama listede).
+     - Elif: `approvedHours` = `3.0`, `pendingHours` = `2.0`. Reddedilen 1,5 saat hiçbir toplama
+       girmez.
+     - Her kayıtta `volunteerName`, `volunteerEmail`, `volunteerCity` dolu.
+2. **Toplamlar güncellenir**
+   ```powershell
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A2; workDate='2026-11-25'; hours=4 }
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H2/approve'
+   Send-Get 'http://localhost:8080/api/org/projects/P1/participants'
+   ```
+   - Beklenen: Can `approvedHours` = `0`, `pendingHours` = `4.0`; Elif `approvedHours` = `5.0`,
+     `pendingHours` = `0`.
+3. **Katılımcısı olmayan proje**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects/P2/participants'
+   ```
+   - Beklenen: `STATUS 200`, `[]`.
+4. **Onaylı olmayan başvuru listede yok**
+   ```sql
+   UPDATE imece.applications SET status = 'WITHDRAWN' WHERE id = A2;
+   ```
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects/P1/participants'
+   ```
+   - Beklenen: sadece Elif.
+   - Geri al: `UPDATE imece.applications SET status = 'APPROVED' WHERE id = A2;`
+5. **Başka kuruluşun projesi ve olmayan proje**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects/999999/participants'
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/projects/P1/participants'
+   ```
+   - Beklenen: ikisi de `STATUS 404`, `{"message":"Proje bulunamadı"}`.
+6. **Gönüllü göremez**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/projects/P1/participants'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+7. **Swagger**: sayfayı yenile.
+   - Beklenen: yeni `org-participant-controller` grubunda 1 endpoint
+     (GET `/api/org/projects/{id}/participants`).
+   - Temizlik (Workbench, bu sırayla):
+     ```sql
+     DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+     DELETE FROM imece.applications WHERE motivation = 'Test';
+     UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
