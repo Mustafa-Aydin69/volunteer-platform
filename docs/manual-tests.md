@@ -1075,3 +1075,83 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
 - [ ] Test 6
 - [ ] Test 7
 - [ ] Test 8
+
+---
+
+## 8.4: Kuruluş projeyi iptal eder ve siler
+
+- Commit'ler (eskiden yeniye):
+  - `5dd97b1 feat(application): add project application existence check`
+  - `76145b2 feat(project): add project cancel and delete to service`
+  - `13025fe feat(project): add project cancel and delete endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 8.3 testleri yapılmış olmalı. P1 (Caddebostan) yayında kalmalı; 8.5'te herkese açık
+  listede kullanılacak, bu yüzden aşağıdaki testler yeni iki projeyle yapılır.
+  `New-Project`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='İptal Testi' })
+Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='Silme Testi' })
+```
+- Beklenen: iki kez `STATUS 201`. Aşağıda `P3` yerine "İptal Testi"nin, `P4` yerine
+  "Silme Testi"nin `id` değerini yaz.
+
+### Testler
+1. **Başvurusu olmayan proje silinir**
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/org/projects/P4'
+   Send-Get 'http://localhost:8080/api/org/projects/P4'
+   ```
+   - Beklenen: ilki `STATUS 204` (boş gövde), ikincisi `STATUS 404`.
+2. **Başvurusu olan proje silinemez.** Workbench'te bekleyen bir başvuru ekle:
+   ```sql
+   INSERT INTO imece.applications (project_id, volunteer_id, motivation, status, applied_at)
+   VALUES (P3, (SELECT id FROM imece.users WHERE email = 'elif@test.com'), 'Test', 'PENDING', NOW());
+   ```
+   ```powershell
+   Send-Json Delete 'http://localhost:8080/api/org/projects/P3'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Başvurusu olan proje silinemez, iptal edebilirsiniz"}`
+3. **İptal**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P3/cancel'
+   ```
+   - Beklenen: `STATUS 200`, `status` = `CANCELLED`.
+4. **Tekrar iptal**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P3/cancel'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Proje zaten iptal edilmiş"}`
+5. **İptal edilen proje kilitli**
+   ```powershell
+   Send-Json Put 'http://localhost:8080/api/org/projects/P3' (New-Project @{ title='İptal Testi' })
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P3/publish'
+   ```
+   - Beklenen: `STATUS 409` `{"message":"İptal edilmiş proje düzenlenemez"}` ve
+     `STATUS 409` `{"message":"İptal edilmiş proje yayınlanamaz"}`.
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+6. **Projede kullanılan kategori silinemez** (6.4'te ertelenen test). P1'in kategorisi Çevre:
+   ```powershell
+   Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
+   Send-Json Delete 'http://localhost:8080/api/admin/categories/1'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kategori projelerde kullanıldığı için silinemez"}`
+     (`1` yerine Çevre'nin id'si).
+7. **Başka kuruluş iptal edemez, silemez**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/projects/P1/cancel'
+   Send-Json Delete 'http://localhost:8080/api/org/projects/P1'
+   ```
+   - Beklenen: ikisi de `STATUS 404`, `{"message":"Proje bulunamadı"}`. P1 hâlâ yayında.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
