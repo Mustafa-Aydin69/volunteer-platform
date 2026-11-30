@@ -2,8 +2,10 @@ package com.imece.repository;
 
 import com.imece.entity.Project;
 import com.imece.entity.enums.ProjectStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -49,4 +51,10 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     @EntityGraph(attributePaths = {"organization", "category"})
     Optional<Project> findByIdAndStatus(Long id, ProjectStatus status);
+
+    // SELECT ... FOR UPDATE: the row stays locked until the transaction ends, so a second
+    // approval for the same project waits here instead of reading the same quota count.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Project p where p.id = :id")
+    Optional<Project> findByIdForUpdate(@Param("id") Long id);
 }
