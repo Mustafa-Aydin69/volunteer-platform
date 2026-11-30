@@ -909,3 +909,82 @@ function New-Project($changes) {
 - [ ] Test 7
 - [ ] Test 8
 - [ ] Test 9
+
+---
+
+## 8.2: Kuruluş projelerini listeler ve tek projeyi görür
+
+- Commit'ler (eskiden yeniye):
+  - `c0a8fb7 feat(application): add approved application count queries`
+  - `35b793d feat(project): add owner-scoped project queries`
+  - `c3ed2b8 feat(project): add organization project listing to service`
+  - `8b9882a feat(project): add organization project list and detail endpoints`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 8.1 testleri yapılmış olmalı (Yeşil Adım'ın 1 projesi var). `New-Project`,
+  `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
+- Not: Bu fazda ilk elle yazılmış sorgu (`@Query`) var. Spring uygulama açılırken bu sorguyu
+  kontrol eder; sorgu hatalıysa uygulama hiç başlamaz. Uygulama açılıyorsa sorgu geçerli.
+
+### Hazırlık
+İkinci bir proje ekle ve iki projenin id'sini not al:
+```powershell
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='Fidan Dikimi'; city='Ankara'; quota=5 })
+```
+- Beklenen: `STATUS 201`. Aşağıda `P1` yerine "Caddebostan Sahil Temizliği"nin, `P2` yerine
+  "Fidan Dikimi"nin `id` değerini yaz.
+
+### Testler
+1. **Projelerim**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects'
+   ```
+   - Beklenen: `STATUS 200`, iki proje, en yeni üstte: önce "Fidan Dikimi", sonra
+     "Caddebostan Sahil Temizliği". İkisinde de `approvedCount` = 0.
+2. **Tek proje**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects/P1'
+   ```
+   - Beklenen: `STATUS 200`, `title` = `Caddebostan Sahil Temizliği`.
+3. **Olmayan proje**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects/9999'
+   ```
+   - Beklenen: `STATUS 404`, `{"message":"Proje bulunamadı"}`
+4. **Onaylı başvuru sayısı (toplu sorgu).** Başvuru endpoint'i henüz yok; MySQL Workbench'te
+   Elif adına onaylı bir başvuru ekle (`P1` yerine gerçek id'yi yaz):
+   ```sql
+   INSERT INTO imece.applications (project_id, volunteer_id, motivation, status, applied_at)
+   VALUES (P1, (SELECT id FROM imece.users WHERE email = 'elif@test.com'),
+           'Test', 'APPROVED', NOW());
+   ```
+   - Beklenen (Output): `1 row(s) affected`.
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects'
+   Send-Get 'http://localhost:8080/api/org/projects/P1'
+   ```
+   - Beklenen: listede Caddebostan için `approvedCount` = 1, `remainingQuota` = 19;
+     Fidan Dikimi için `approvedCount` = 0, `remainingQuota` = 5. Tek proje yanıtı da 1 ve 19.
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+5. **Başka kuruluşun projesi görünmez**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/projects/P1'
+   Send-Get 'http://localhost:8080/api/org/projects'
+   ```
+   - Beklenen: ikinci komut `STATUS 404`, `{"message":"Proje bulunamadı"}` (403 değil);
+     üçüncü komut `STATUS 200` ve boş liste `[]`.
+6. **Gönüllü erişemez**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/projects'
+   ```
+   - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
