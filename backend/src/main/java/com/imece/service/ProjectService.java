@@ -7,6 +7,7 @@ import com.imece.entity.Organization;
 import com.imece.entity.Project;
 import com.imece.entity.enums.ApplicationStatus;
 import com.imece.entity.enums.OrganizationStatus;
+import com.imece.entity.enums.ProjectStatus;
 import com.imece.exception.ApiException;
 import com.imece.repository.ApplicationRepository;
 import com.imece.repository.ApplicationRepository.ProjectCount;
@@ -80,6 +81,60 @@ public class ProjectService {
                 request.endDate(),
                 request.quota()));
         return ProjectResponse.from(project, 0, today);
+    }
+
+    @Transactional
+    public ProjectResponse update(Long userId, Long projectId, ProjectRequest request) {
+        Project project = findOwnProject(userId, projectId);
+        LocalDate today = today();
+        ensureEditable(project, today, "düzenlenemez");
+        Category category = findCategory(request.categoryId());
+        validateCity(request.city());
+        // Only a changed start date is checked: a running project keeps its past start date.
+        if (!request.startDate().equals(project.getStartDate())) {
+            validateStartNotInPast(request.startDate(), today);
+        }
+        validateDateOrder(request);
+        long approved = countApproved(project.getId());
+        if (request.quota() < approved) {
+            throw new ApiException(HttpStatus.CONFLICT,
+                    "Kontenjan onaylı gönüllü sayısının (" + approved + ") altına düşürülemez");
+        }
+
+        project.setTitle(request.title().trim());
+        project.setDescription(request.description().trim());
+        project.setCategory(category);
+        project.setCity(request.city());
+        project.setAddress(request.address().trim());
+        project.setStartDate(request.startDate());
+        project.setEndDate(request.endDate());
+        project.setQuota(request.quota());
+        return ProjectResponse.from(project, approved, today);
+    }
+
+    // DRAFT -> PUBLISHED only. Going back to draft is not offered: volunteers may already
+    // have applied to a published project.
+    @Transactional
+    public ProjectResponse publish(Long userId, Long projectId) {
+        Project project = findOwnProject(userId, projectId);
+        LocalDate today = today();
+        ensureEditable(project, today, "yayınlanamaz");
+        if (project.getStatus() != ProjectStatus.DRAFT) {
+            throw new ApiException(HttpStatus.CONFLICT, "Proje zaten yayında");
+        }
+        project.setStatus(ProjectStatus.PUBLISHED);
+        return ProjectResponse.from(project, countApproved(project.getId()), today);
+    }
+
+    // Cancelled and finished projects are closed for every change; the verb completes the
+    // message ("... düzenlenemez", "... yayınlanamaz").
+    private void ensureEditable(Project project, LocalDate today, String verb) {
+        if (project.getStatus() == ProjectStatus.CANCELLED) {
+            throw new ApiException(HttpStatus.CONFLICT, "İptal edilmiş proje " + verb);
+        }
+        if (project.getEndDate().isBefore(today)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bitmiş proje " + verb);
+        }
     }
 
     // 404 for both "does not exist" and "belongs to another organization".
