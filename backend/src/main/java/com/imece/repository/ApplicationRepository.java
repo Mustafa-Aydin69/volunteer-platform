@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
 
@@ -16,6 +17,10 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     // Any status counts, withdrawn and rejected included: those rows still reference the
     // project, and the volunteer's history must not lose them.
     boolean existsByProjectId(Long projectId);
+
+    // At most one row per (project, volunteer) thanks to the unique constraint, so Optional
+    // is safe. Used when applying: the existing row decides between 409 and reusing it.
+    Optional<Application> findByProjectIdAndVolunteerId(Long projectId, Long volunteerId);
 
     // One grouped query for a whole project list, instead of one count per project (N+1).
     // Projects with no matching application are simply missing from the result.
