@@ -7,6 +7,7 @@ import com.imece.service.ProjectService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -57,5 +58,16 @@ public class OrgProjectController {
     @PatchMapping("/{id}/publish")
     public ProjectResponse publish(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long id) {
         return projectService.publish(me.id(), id);
+    }
+
+    @PatchMapping("/{id}/cancel")
+    public ProjectResponse cancel(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long id) {
+        return projectService.cancel(me.id(), id);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long id) {
+        projectService.delete(me.id(), id);
     }
 }
