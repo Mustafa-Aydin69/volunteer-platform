@@ -7,11 +7,15 @@ import com.imece.service.ProjectService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 // The organization's own projects. The /api/org/** rule checks the role; the service checks
 // ownership, using the user id taken from the token, never from the request.
@@ -23,6 +27,16 @@ public class OrgProjectController {
 
     public OrgProjectController(ProjectService projectService) {
         this.projectService = projectService;
+    }
+
+    @GetMapping
+    public List<ProjectResponse> list(@AuthenticationPrincipal AuthenticatedUser me) {
+        return projectService.getMyProjects(me.id());
+    }
+
+    @GetMapping("/{id}")
+    public ProjectResponse get(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long id) {
+        return projectService.getMyProject(me.id(), id);
     }
 
     @PostMapping
