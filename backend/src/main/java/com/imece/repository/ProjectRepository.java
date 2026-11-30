@@ -1,9 +1,13 @@
 package com.imece.repository;
 
 import com.imece.entity.Project;
+import com.imece.entity.enums.ProjectStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,4 +27,26 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     // so its existence is not revealed.
     @EntityGraph(attributePaths = {"organization", "category"})
     Optional<Project> findByIdAndOrganizationUserId(Long id, Long userId);
+
+    // Public list. A null filter switches its condition off, so one query covers every
+    // combination. The title match relies on MySQL's default case- and accent-insensitive
+    // collation: "caddebostan" finds "Caddebostan", "cevre" finds "Çevre".
+    @EntityGraph(attributePaths = {"organization", "category"})
+    @Query("""
+            select p from Project p
+            where p.status = :status
+              and p.endDate >= :today
+              and (:categoryId is null or p.category.id = :categoryId)
+              and (:city is null or p.city = :city)
+              and (:q is null or p.title like concat('%', :q, '%'))
+            order by p.startDate asc, p.id asc
+            """)
+    List<Project> search(@Param("status") ProjectStatus status,
+                         @Param("today") LocalDate today,
+                         @Param("categoryId") Long categoryId,
+                         @Param("city") String city,
+                         @Param("q") String q);
+
+    @EntityGraph(attributePaths = {"organization", "category"})
+    Optional<Project> findByIdAndStatus(Long id, ProjectStatus status);
 }
