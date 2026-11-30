@@ -76,6 +76,16 @@ public class ApplicationService {
                 .toList();
     }
 
+    // Both filters are optional. An unknown or foreign project id returns an empty list
+    // rather than 404: it is a filter over "my applications", not a lookup of one project.
+    @Transactional(readOnly = true)
+    public List<ApplicationResponse> getForOrganization(Long userId, Long projectId, ApplicationStatus status) {
+        LocalDate today = today();
+        return applicationRepository.findForOrganization(userId, projectId, status).stream()
+                .map(application -> ApplicationResponse.from(application, today))
+                .toList();
+    }
+
     // Allowed only before the project starts: after that the organization is counting on
     // the volunteer. The approved seat is freed simply because the status leaves APPROVED.
     @Transactional
