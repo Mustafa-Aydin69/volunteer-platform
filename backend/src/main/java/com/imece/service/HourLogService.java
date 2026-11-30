@@ -1,0 +1,104 @@
+package com.imece.service;
+
+import com.imece.dto.HourLogRequest;
+import com.imece.dto.HourLogResponse;
+import com.imece.entity.Application;
+import com.imece.entity.HourLog;
+import com.imece.entity.Project;
+import com.imece.entity.enums.ApplicationStatus;
+import com.imece.entity.enums.HourLogStatus;
+import com.imece.entity.enums.ProjectStatus;
+import com.imece.exception.ApiException;
+import com.imece.repository.ApplicationRepository;
+import com.imece.repository.CertificateRepository;
+import com.imece.repository.HourLogRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+
+@Service
+public class HourLogService {
+
+    // Same calendar as the other services: "not in the future" is a Turkish date question.
+    private static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
+    private static final BigDecimal STEP = new BigDecimal("0.5");
+    private static final BigDecimal DAILY_LIMIT = new BigDecimal("12");
+    // Rejected logs do not count toward the daily cap: those hours were never accepted.
+    private static final List<HourLogStatus> COUNTED = List.of(HourLogStatus.PENDING, HourLogStatus.APPROVED);
+
+    private final HourLogRepository hourLogRepository;
+    private final ApplicationRepository applicationRepository;
+    private final CertificateRepository certificateRepository;
+
+    public HourLogService(HourLogRepository hourLogRepository,
+                          ApplicationRepository applicationRepository,
+                          CertificateRepository certificateRepository) {
+        this.hourLogRepository = hourLogRepository;
+        this.applicationRepository = applicationRepository;
+        this.certificateRepository = certificateRepository;
+    }
+
+    // The application lookup includes the volunteer id, so hours can only be logged on the
+    // caller's own application; someone else's is "not found".
+    @Transactional
+    public HourLogResponse create(Long userId, HourLogRequest request) {
+        Application application = applicationRepository.findByIdAndVolunteerId(request.applicationId(), userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Başvuru bulunamadı"));
+        ensureOpenForEntry(application);
+        validateEntry(application, request.workDate(), request.hours(), null);
+
+        HourLog log = hourLogRepository.save(
+                new HourLog(application, request.workDate(), request.hours(), cleanNote(request.note())));
+        return HourLogResponse.from(log);
+    }
+
+    // Conditions on the application as a whole: is this volunteer still allowed to log here?
+    private void ensureOpenForEntry(Application application) {
+        if (application.getStatus() != ApplicationStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Sadece onaylı başvurulara saat girilebilir");
+        }
+        if (application.getProject().getStatus() == ProjectStatus.CANCELLED) {
+            throw new ApiException(HttpStatus.CONFLICT, "İptal edilmiş projeye saat girilemez");
+        }
+        if (certificateRepository.existsByApplicationId(application.getId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "Belge oluşturulduğu için saat girişi kapandı");
+        }
+    }
+
+    // Conditions on this one entry. Bad dates and odd hour values are input errors (400);
+    // the daily cap depends on what is already stored, so breaking it is a conflict (409).
+    // excludeId is the log being edited, so its old hours are not counted against itself.
+    private void validateEntry(Application application, LocalDate workDate, BigDecimal hours, Long excludeId) {
+        Project project = application.getProject();
+        if (workDate.isBefore(project.getStartDate()) || workDate.isAfter(project.getEndDate())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Tarih proje tarihleri arasında olmalıdır");
+        }
+        if (workDate.isAfter(today())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "İleri bir tarihe saat girilemez");
+        }
+        // 1.3 passes @Digits but is not a half-hour step; remainder 0 means a multiple of 0.5.
+        if (hours.remainder(STEP).signum() != 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Saat 0,5'in katı olmalıdır");
+        }
+        BigDecimal alreadyLogged = hourLogRepository.sumHoursForDay(
+                application.getId(), workDate, COUNTED, excludeId);
+        if (alreadyLogged.add(hours).compareTo(DAILY_LIMIT) > 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bir gün için toplam saat 12'yi geçemez");
+        }
+    }
+
+    // An empty or whitespace-only note is stored as null, so "no note" has one form.
+    private String cleanNote(String note) {
+        return StringUtils.hasText(note) ? note.trim() : null;
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(ZONE);
+    }
+}
