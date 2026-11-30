@@ -1,0 +1,112 @@
+package com.imece.service;
+
+import com.imece.dto.ApplicationRequest;
+import com.imece.dto.ApplicationResponse;
+import com.imece.entity.Application;
+import com.imece.entity.Project;
+import com.imece.entity.User;
+import com.imece.entity.enums.ApplicationStatus;
+import com.imece.entity.enums.ProjectStatus;
+import com.imece.exception.ApiException;
+import com.imece.repository.ApplicationRepository;
+import com.imece.repository.ProjectRepository;
+import com.imece.repository.UserRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Optional;
+
+@Service
+public class ApplicationService {
+
+    // Same calendar as ProjectService: "has the project ended" is a Turkish date question.
+    private static final ZoneId ZONE = ZoneId.of("Europe/Istanbul");
+
+    private final ApplicationRepository applicationRepository;
+    private final ProjectRepository projectRepository;
+    private final UserRepository userRepository;
+
+    public ApplicationService(ApplicationRepository applicationRepository,
+                              ProjectRepository projectRepository,
+                              UserRepository userRepository) {
+        this.applicationRepository = applicationRepository;
+        this.projectRepository = projectRepository;
+        this.userRepository = userRepository;
+    }
+
+    // A volunteer has at most one row per project. A withdrawn row is reused (back to
+    // PENDING) instead of inserting a second one, which the unique constraint would reject.
+    @Transactional
+    public ApplicationResponse apply(Long userId, ApplicationRequest request) {
+        // Drafts and cancelled projects are invisible to volunteers, so they are "not found".
+        Project project = projectRepository.findByIdAndStatus(request.projectId(), ProjectStatus.PUBLISHED)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proje bulunamadı"));
+        LocalDate today = today();
+        if (project.getEndDate().isBefore(today)) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bitmiş projeye başvurulamaz");
+        }
+
+        Optional<Application> existing =
+                applicationRepository.findByProjectIdAndVolunteerId(project.getId(), userId);
+        existing.ifPresent(this::ensureCanReapply);
+        ensureQuotaLeft(project);
+
+        String motivation = request.motivation().trim();
+        Application application;
+        if (existing.isPresent()) {
+            application = existing.get();
+            reopen(application, motivation);
+        } else {
+            application = applicationRepository.save(
+                    new Application(project, findUser(userId), motivation));
+        }
+        return ApplicationResponse.from(application, today);
+    }
+
+    // Only a withdrawn application may be opened again. A rejection is the organization's
+    // decision and is not bypassed by applying once more.
+    private void ensureCanReapply(Application application) {
+        ApplicationStatus status = application.getStatus();
+        if (status == ApplicationStatus.REJECTED) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bu projeye başvurunuz reddedildi");
+        }
+        if (status != ApplicationStatus.WITHDRAWN) {
+            throw new ApiException(HttpStatus.CONFLICT, "Bu projeye zaten başvurdunuz");
+        }
+    }
+
+    // Applying to a full project is blocked too: such an application could never be approved.
+    private void ensureQuotaLeft(Project project) {
+        long approved = applicationRepository.countByProjectIdAndStatus(
+                project.getId(), ApplicationStatus.APPROVED);
+        if (approved >= project.getQuota()) {
+            throw new ApiException(HttpStatus.CONFLICT, "Kontenjan dolu");
+        }
+    }
+
+    // Everything from the previous round is cleared so the row reads like a fresh application.
+    // The row is managed, so dirty checking writes these changes at commit; no save() needed.
+    private void reopen(Application application, String motivation) {
+        application.setMotivation(motivation);
+        application.setStatus(ApplicationStatus.PENDING);
+        application.setAppliedAt(LocalDateTime.now());
+        application.setRejectionReason(null);
+        application.setDecidedAt(null);
+        application.setReminderSentAt(null);
+    }
+
+    // The security filter has already loaded this user for the request, so a miss here
+    // means the account vanished mid-request rather than bad input.
+    private User findUser(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı"));
+    }
+
+    private LocalDate today() {
+        return LocalDate.now(ZONE);
+    }
+}
