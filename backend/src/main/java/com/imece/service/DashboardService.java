@@ -1,9 +1,13 @@
 package com.imece.service;
 
 import com.imece.dto.StatsResponse;
+import com.imece.dto.VolunteerDashboardResponse;
+import com.imece.entity.enums.ApplicationStatus;
 import com.imece.entity.enums.HourLogStatus;
 import com.imece.entity.enums.OrganizationStatus;
 import com.imece.entity.enums.Role;
+import com.imece.repository.ApplicationRepository;
+import com.imece.repository.CertificateRepository;
 import com.imece.repository.HourLogRepository;
 import com.imece.repository.OrganizationRepository;
 import com.imece.repository.UserRepository;
@@ -21,13 +25,19 @@ public class DashboardService {
     private final UserRepository userRepository;
     private final OrganizationRepository organizationRepository;
     private final HourLogRepository hourLogRepository;
+    private final ApplicationRepository applicationRepository;
+    private final CertificateRepository certificateRepository;
 
     public DashboardService(UserRepository userRepository,
                             OrganizationRepository organizationRepository,
-                            HourLogRepository hourLogRepository) {
+                            HourLogRepository hourLogRepository,
+                            ApplicationRepository applicationRepository,
+                            CertificateRepository certificateRepository) {
         this.userRepository = userRepository;
         this.organizationRepository = organizationRepository;
         this.hourLogRepository = hourLogRepository;
+        this.applicationRepository = applicationRepository;
+        this.certificateRepository = certificateRepository;
     }
 
     @Transactional(readOnly = true)
@@ -36,6 +46,17 @@ public class DashboardService {
                 userRepository.countByRoleAndEnabledTrue(Role.VOLUNTEER),
                 organizationRepository.countByStatusAndUserEnabledTrue(OrganizationStatus.APPROVED),
                 orZero(hourLogRepository.sumAllHours(HourLogStatus.APPROVED)));
+    }
+
+    // Every number is filtered by the user id from the token, so a volunteer only sees their own.
+    @Transactional(readOnly = true)
+    public VolunteerDashboardResponse volunteer(Long userId) {
+        return new VolunteerDashboardResponse(
+                applicationRepository.countByVolunteerIdAndStatus(userId, ApplicationStatus.PENDING),
+                applicationRepository.countByVolunteerIdAndStatus(userId, ApplicationStatus.APPROVED),
+                orZero(hourLogRepository.sumVolunteerHours(userId, HourLogStatus.APPROVED)),
+                orZero(hourLogRepository.sumVolunteerHours(userId, HourLogStatus.PENDING)),
+                certificateRepository.countByApplicationVolunteerId(userId));
     }
 
     // sum over no rows is null in SQL; the screens always show a number.
