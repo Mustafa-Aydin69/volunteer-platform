@@ -2448,3 +2448,77 @@ Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 11.3: Herkese açık belge sayfası ve QR
+
+- Commit'ler (eskiden yeniye):
+  - `dafda88 build: add zxing for certificate qr codes`
+  - `251acca feat(certificate): add certificate lookup by code`
+  - `aab02aa feat(certificate): add qr code service`
+  - `145ac76 feat(certificate): add public certificate lookup to service`
+  - `40b39ba feat(certificate): add public certificate page controller`
+  - `f8ab461 feat(certificate): add certificate page template`
+  - `87f13e8 feat(certificate): add certificate not found page`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 11.2 testleri ve temizliği yapılmış olmalı. ZXing yeni bir bağımlılık. IntelliJ'de sağdaki
+  **Maven** panelini aç ve üstteki dönen oklar simgesine (**Reload All Maven Projects**) tıkla.
+  Sonra uygulamayı yeniden başlat.
+
+### Hazırlık
+11.2'nin "Hazırlık" bölümünü aynen uygula: iki başvuru ve onaylar, tarihler, saatler ve onaylar,
+projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `K1` olarak not et.
+
+### Testler
+1. **Belge sayfası**: Tarayıcıda `http://localhost:8080/certificates/K1` adresini aç (`K1` yerine
+   gerçek kod).
+   - Beklenen:
+     - "Katılım Belgesi" başlığı.
+     - Elif'in adı soyadı.
+     - Kuruluş adı `Yeşil Adım Derneği` ve P1'in başlığı.
+     - Tarihler `20.11.2026 – 28.11.2026`.
+     - `3,0 saat` (virgüllü).
+     - Belge tarihi bugün, doğrulama kodu `K1`.
+     - Sağ altta QR kod.
+   - Sayfada e-posta adresi yok.
+2. **Giriş gerekmez**: Tarayıcıda gizli pencere aç (Chrome: `Ctrl+Shift+N`) ve aynı adresi yapıştır.
+   - Beklenen: sayfa aynen açılır; 401 hatası ya da giriş sayfası yok.
+3. **QR doğru adresi taşır**: Telefonun kamerasını ekrandaki QR'a tut.
+   - Beklenen: kamera `http://localhost:8080/certificates/K1` bağlantısını gösterir.
+   - Bağlantıya dokunursan telefonda sayfa açılmaz. Bu normal: telefon kendi `localhost`'una gider.
+     AWS'de `PUBLIC_BASE_URL` ortam değişkeni sunucunun adresi olunca telefonda da açılacak.
+4. **Çok kez okutulabilir**: Sayfayı `F5` ile 3–4 kez yenile.
+   - Beklenen: her seferinde aynı belge açılır. Workbench'te `SELECT COUNT(*) FROM imece.certificates;`
+     sonucu hâlâ 1 (sayfa açmak yeni kayıt oluşturmaz).
+5. **Yazdırma**: Sayfada **Yazdır** düğmesine bas (ya da `Ctrl+P`).
+   - Beklenen: önizlemede gri arka plan ve **Yazdır** düğmesi yok; sadece belge çerçevesi ve QR var.
+6. **Küçük harfli kod da bulunur**: Adresteki kodu küçük harfle yaz (ör. `imc-7f3k9q`).
+   - Beklenen: aynı belge açılır. Sebep: MySQL'in varsayılan karşılaştırması büyük/küçük harfe
+     duyarsız.
+7. **Olmayan kod**: `http://localhost:8080/certificates/IMC-YOKYOK` adresini aç.
+   - Beklenen: "Belge bulunamadı" sayfası ve içinde `IMC-YOKYOK`; JSON hata değil. Durum kodunu
+     PowerShell'de kontrol et:
+     ```powershell
+     try { Invoke-WebRequest 'http://localhost:8080/certificates/IMC-YOKYOK' -UseBasicParsing } catch { [int]$_.Exception.Response.StatusCode }
+     ```
+     Beklenen çıktı: `404`.
+8. **Adrese HTML yazılamaz**: `http://localhost:8080/certificates/%3Cb%3Ekalin` adresini aç.
+   - Beklenen: "Belge bulunamadı" sayfasında kod alanında `<b>kalin` **düz yazı olarak** görünür;
+     "kalin" kalın yazılmaz. Thymeleaf `th:text` içeriği kaçışlıyor (escape).
+9. **Telefon genişliği**: Belge sayfasında `F12` tuşuna bas, açılan panelin sol üstündeki telefon-tablet
+   simgesine (**Toggle device toolbar**) tıkla ve üstteki listeden **iPhone 12 Pro**'yu seç.
+   - Beklenen: yatay kaydırma çubuğu yok; alt kısımda tarih/kod ve QR alt alta, ortalanmış.
+   - Bitince aynı simgeye tekrar tıklayıp normal görünüme dön.
+   - Temizlik: 11.2'nin temizlik satırlarını (dört satır) Workbench'te sırayla çalıştır.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
