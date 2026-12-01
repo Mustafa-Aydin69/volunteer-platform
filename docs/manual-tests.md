@@ -2824,3 +2824,96 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 12.4: Hatırlatma görevi
+
+- Commit'ler (eskiden yeniye):
+  - `33e065f feat(reminder): enable scheduling`
+  - `31d7590 feat(reminder): add due reminder query`
+  - `bc78194 feat(reminder): add reminder due event`
+  - `bad75b6 feat(reminder): add reminder service`
+  - `d476c77 feat(reminder): add daily reminder job`
+  - `6fedcbc feat(mail): send project reminder emails`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 12.3 testleri ve temizliği yapılmış olmalı. `ADRESIN+gonullu`, `ADRESIN+gonullu2` ve
+  `ADRESIN+kurulus` hesapları var, Brevo anahtarı tanımlı.
+- Test için görev her dakika çalışacak. IntelliJ'de ortam değişkenlerine
+  `REMINDER_CRON=0 * * * * *` ekle (altı alan: saniye, dakika, saat, gün, ay, haftanın günü; "her
+  dakikanın 0. saniyesi") ve uygulamayı yeniden başlat.
+  - Beklenen: **Run** panelinde her dakika başında
+    `Reminder run for projects starting ...: 0 reminder(s)` satırı.
+
+### Hazırlık
+```powershell
+$yarin = (Get-Date).AddDays(1).ToString('yyyy-MM-dd')
+Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='Hatırlatma Testi'; quota=5; startDate=$yarin; endDate=$yarin })
+Send-Json Patch 'http://localhost:8080/api/org/projects/PR/publish'
+Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PR; motivation='Test' }
+Send-Login @{ email='ADRESIN+gonullu2@gmail.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PR; motivation='Test' }
+Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
+```
+- `PR`: projenin `id`'si. `R1`: `+gonullu`'nun başvurusu (onaylanıyor). `R2`: `+gonullu2`'nin başvurusu
+  (bekliyor). Başvuru ve onay e-postaları 12.2'deki gibi gelir.
+
+### Testler
+1. **Onaylı gönüllüye hatırlatma.** Bir sonraki dakika başını bekle.
+   - Beklenen: **Run** panelinde `Reminder run for projects starting <yarının tarihi>: 1 reminder(s)`.
+     `+gonullu` adresine "Yarın görüşüyoruz: Hatırlatma Testi" e-postası. İçinde yarının tarihi ve
+     "Adres: Caddebostan Sahili, Kadıköy, İstanbul".
+   - `+gonullu2` (bekleyen başvuru) hatırlatma almaz.
+   - Workbench: `SELECT id, status, reminder_sent_at FROM imece.applications WHERE project_id = PR;`
+     `R1` satırında `reminder_sent_at` dolu, `R2` satırında `NULL`.
+2. **Aynı kişiye ikinci kez gitmez.** Bir dakika daha bekle.
+   - Beklenen: `0 reminder(s)`, yeni e-posta yok.
+3. **Geri çekip yeniden başvuran yeniden hatırlatılır**
+   ```powershell
+   Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/R1/withdraw'
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PR; motivation='Test' }
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
+   ```
+   - Beklenen: yeniden başvuruda `reminder_sent_at` `NULL` olur (9.1'deki `reopen`). Bir sonraki
+     dakikada `1 reminder(s)` ve yeni bir hatırlatma e-postası.
+4. **İptal edilmiş proje hatırlatılmaz**
+   ```sql
+   UPDATE imece.applications SET reminder_sent_at = NULL WHERE id = R1;
+   UPDATE imece.projects SET status = 'CANCELLED' WHERE id = PR;
+   ```
+   - Beklenen: bir sonraki dakikada `0 reminder(s)`, e-posta yok.
+   - Geri al: `UPDATE imece.projects SET status = 'PUBLISHED' WHERE id = PR;`
+5. **Log kaydı**
+   ```sql
+   SELECT u.email, n.type, n.status FROM imece.notification_logs n JOIN imece.users u ON u.id = n.user_id WHERE n.type = 'REMINDER';
+   ```
+   - Beklenen: iki satır, ikisi de `+gonullu` / `REMINDER` / `SENT`. Not: test 4'ü geri aldıktan sonra
+     `reminder_sent_at` hâlâ `NULL` olduğu için bir sonraki dakikada üçüncü hatırlatma gider; sorguyu
+     geri almadan önce çalıştır ya da üç satırı normal kabul et.
+6. **Normal zamanlamaya dönüş**: IntelliJ'de `REMINDER_CRON` ortam değişkenini sil ve uygulamayı
+   yeniden başlat.
+   - Beklenen: artık her dakika `Reminder run` satırı yazılmaz; görev her gün 09:00'da çalışır.
+   - Temizlik (Workbench):
+     ```sql
+     DELETE FROM imece.applications WHERE project_id = PR;
+     DELETE FROM imece.projects WHERE id = PR;
+     ```
+   - Faz 12 bittiyse test hesaplarını da silebilirsin (sıra önemli):
+     ```sql
+     DELETE n FROM imece.notification_logs n JOIN imece.users u ON u.id = n.user_id WHERE u.email LIKE 'ADRESIN+%';
+     DELETE o FROM imece.organizations o JOIN imece.users u ON u.id = o.user_id WHERE u.email LIKE 'ADRESIN+%';
+     DELETE FROM imece.users WHERE email LIKE 'ADRESIN+%';
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
