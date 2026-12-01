@@ -70,6 +70,15 @@ public interface HourLogRepository extends JpaRepository<HourLog, Long> {
             """)
     BigDecimal sumVolunteerHours(@Param("volunteerId") Long volunteerId, @Param("status") HourLogStatus status);
 
+    // Organization dashboard: logs on the caller's projects, as a count and as an hour total.
+    long countByApplicationProjectOrganizationUserIdAndStatus(Long userId, HourLogStatus status);
+
+    @Query("""
+            select sum(h.hours) from HourLog h
+            where h.application.project.organization.user.id = :userId and h.status = :status
+            """)
+    BigDecimal sumOrganizationHours(@Param("userId") Long userId, @Param("status") HourLogStatus status);
+
     // Approved and pending totals for every application of a project, in one grouped query
     // instead of two sums per participant (N+1). "case ... end" without else yields null for
     // the other statuses, and sum skips nulls. An application with no logs is missing from
