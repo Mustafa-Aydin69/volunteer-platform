@@ -2606,3 +2606,126 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 12.2: Başvuru ve belge e-postaları
+
+- Commit'ler (eskiden yeniye):
+  - `d815592 feat(mail): add application submitted event`
+  - `ea8385a feat(mail): add application decided event`
+  - `4e48570 feat(mail): add certificate issued event`
+  - `a043601 feat(application): publish events on apply and decisions`
+  - `b676b6a feat(certificate): publish event when a certificate is issued`
+  - `beeb486 feat(mail): send application and certificate emails`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 12.1 testleri yapılmış olmalı. `ADRESIN+gonullu@gmail.com` (gönüllü) ve
+  `ADRESIN+kurulus@gmail.com` (Deneme Derneği, onay bekliyor) hesapları var. Brevo anahtarı ortam
+  değişkeninde tanımlı.
+- Bu bölümdeki bütün e-postalar gerçek adreslere gider; eski `@test.com` hesaplarını kullanma.
+
+### Hazırlık
+1. Admin olarak Deneme Derneği'ni onayla:
+   ```powershell
+   Send-Login @{ email='admin@imece.local'; password='ADMIN_SIFREN' }
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/O1/approve'
+   ```
+   - `O1`: listedeki Deneme Derneği'nin `id`'si. Beklenen: `STATUS 200`, `status` = `APPROVED`.
+2. Kuruluş olarak proje aç ve yayınla (`New-Project` fonksiyonu 8.2'deki gibi tanımlı olmalı):
+   ```powershell
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='Mail Testi'; quota=5 })
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PM/publish'
+   ```
+   - Beklenen: `STATUS 201`, sonra `STATUS 200`. Projenin `id`'sini `PM` olarak not et.
+3. İkinci gönüllüyü kaydet (bir hoş geldin e-postası daha gelir):
+   ```powershell
+   Send-Register @{ fullName='Gönüllü İki'; email='ADRESIN+gonullu2@gmail.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   ```
+
+### Testler
+1. **Başvuru: iki e-posta**
+   ```powershell
+   Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PM; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 201`. `B1` olarak not et. Gelen kutusunda iki e-posta:
+     - "Başvurun alındı: Mail Testi" ("Deneme Derneği kuruluşunun "Mail Testi" projesine başvurun
+       alındı."), `+gonullu` adresine.
+     - "Yeni başvuru: Mail Testi" ("Gönüllü Deneme, "Mail Testi" projenize başvurdu."), `+kurulus`
+       adresine. Gmail'de e-postayı aç ve "Kime" satırından adresi kontrol et.
+   - Workbench: `SELECT u.email, n.type, n.status FROM imece.notification_logs n JOIN imece.users u ON u.id = n.user_id ORDER BY n.id DESC LIMIT 2;`
+     iki satır, ikisi de `APPLICATION_RECEIVED` / `SENT`, farklı e-postalar.
+2. **Geri çekip yeniden başvurma da bildirilir**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/B1/withdraw'
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PM; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 200`, sonra `STATUS 201` (aynı `id`). Geri çekme e-posta göndermez; yeniden
+     başvuru yine iki e-posta gönderir.
+3. **Onay e-postası**
+   ```powershell
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/B1/approve'
+   ```
+   - Beklenen: `STATUS 200`. "Başvurun onaylandı: Mail Testi" e-postası; içinde "Proje 20.12.2026
+     tarihinde başlıyor" ve hatırlatma cümlesi.
+4. **Nedenli red e-postası**
+   ```powershell
+   Send-Login @{ email='ADRESIN+gonullu2@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PM; motivation='Test' }
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/B2/reject' @{ reason='Kontenjan planı değişti' }
+   ```
+   - `B2`: ilk komutun yanıtındaki `id`. Beklenen: başvuruda iki e-posta (test 1 gibi, gönüllü adı
+     "Gönüllü İki"). Redde "Başvurun sonuçlandı: Mail Testi" e-postası, içinde "bu sefer kabul edemedi"
+     ve "Kuruluşun notu: Kontenjan planı değişti".
+5. **Başarısız işlem e-posta göndermez**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/B1/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu başvuru için karar zaten verildi"}`. Yeni e-posta gelmez;
+     `SELECT COUNT(*) FROM imece.notification_logs;` sonucu değişmez.
+6. **Belge e-postası.** Projeyi başlat, saat gir, onayla, projeyi bitir, belge oluştur:
+   ```sql
+   UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = PM;
+   ```
+   ```powershell
+   Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=B1; workDate='2026-11-25'; hours=2.5 }
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/hours/HM/approve'
+   ```
+   - `HM`: saat kaydının `id`'si. Saat girme ve onaylama e-posta göndermez.
+   ```sql
+   UPDATE imece.projects SET end_date = '2026-11-28' WHERE id = PM;
+   ```
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/B1/certificate'
+   ```
+   - Beklenen: `STATUS 201`. "Katılım belgen hazır: Mail Testi" e-postası; içinde "2,5 saatlik
+     katılımın", belge kodu ve yeşil **Belgeyi görüntüle** düğmesi.
+   - Düğmeye bilgisayarda tıkla: 11.3'teki belge sayfası açılır.
+7. **Log özeti**
+   ```sql
+   SELECT type, status, COUNT(*) FROM imece.notification_logs GROUP BY type, status;
+   ```
+   - Beklenen: `FAILED` satırı yok (12.1'in temizliğinden sonra). `APPLICATION_RECEIVED` 6,
+     `APPLICATION_DECIDED` 2, `CERTIFICATE_READY` 1.
+   - Temizlik (Workbench, bu sırayla). Hesaplar ve log kayıtları 12.3 ve 12.4 için kalıyor.
+     ```sql
+     DELETE c FROM imece.certificates c JOIN imece.applications a ON a.id = c.application_id WHERE a.project_id = PM;
+     DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.project_id = PM;
+     DELETE FROM imece.applications WHERE project_id = PM;
+     DELETE FROM imece.projects WHERE id = PM;
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
