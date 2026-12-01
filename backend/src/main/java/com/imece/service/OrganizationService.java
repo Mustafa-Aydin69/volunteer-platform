@@ -3,9 +3,12 @@ package com.imece.service;
 import com.imece.dto.OrganizationResponse;
 import com.imece.dto.RejectRequest;
 import com.imece.entity.Organization;
+import com.imece.entity.User;
 import com.imece.entity.enums.OrganizationStatus;
+import com.imece.event.OrganizationDecidedEvent;
 import com.imece.exception.ApiException;
 import com.imece.repository.OrganizationRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,9 +20,12 @@ import java.util.List;
 public class OrganizationService {
 
     private final OrganizationRepository organizationRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public OrganizationService(OrganizationRepository organizationRepository) {
+    public OrganizationService(OrganizationRepository organizationRepository,
+                               ApplicationEventPublisher eventPublisher) {
         this.organizationRepository = organizationRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     // status is optional: null means "all organizations".
@@ -38,6 +44,7 @@ public class OrganizationService {
         Organization organization = findPending(id);
         organization.setStatus(OrganizationStatus.APPROVED);
         organization.setRejectionReason(null);
+        publishDecided(organization);
         return OrganizationResponse.from(organization);
     }
 
@@ -51,7 +58,16 @@ public class OrganizationService {
                 : request.reason().trim();
         organization.setStatus(OrganizationStatus.REJECTED);
         organization.setRejectionReason(reason);
+        publishDecided(organization);
         return OrganizationResponse.from(organization);
+    }
+
+    // Read inside the transaction, where the lazy user can still be loaded; mailed after commit.
+    private void publishDecided(Organization organization) {
+        User user = organization.getUser();
+        eventPublisher.publishEvent(new OrganizationDecidedEvent(
+                user.getId(), user.getEmail(), user.getFullName(), organization.getName(),
+                organization.getStatus() == OrganizationStatus.APPROVED, organization.getRejectionReason()));
     }
 
     // A decision is final: reversing an approval would strand the organization's published
