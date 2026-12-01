@@ -32,6 +32,9 @@ app:
     password: ${ADMIN_PASSWORD:}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  # Address the certificate QR codes and links point to. On AWS set PUBLIC_BASE_URL to the
+  # public backend address, otherwise phones scanning the QR would try their own localhost.
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
 
 # Swagger UI at /swagger-ui.html. On by default for development and the demo;
 # set SWAGGER_ENABLED=false on the server to hide the API map.
