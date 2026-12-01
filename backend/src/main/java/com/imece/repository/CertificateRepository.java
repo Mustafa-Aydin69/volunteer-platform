@@ -15,6 +15,9 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
     // Used to retry code generation on the rare clash, before the unique constraint would fail.
     boolean existsByCode(String code);
 
+    // Volunteer dashboard.
+    long countByApplicationVolunteerId(Long volunteerId);
+
     // The volunteer's certificates, newest first. "ApplicationVolunteerId" keeps it to the
     // caller's own; the graph loads everything CertificateResponse reads in one query.
     @EntityGraph(attributePaths = {"application", "application.project",
