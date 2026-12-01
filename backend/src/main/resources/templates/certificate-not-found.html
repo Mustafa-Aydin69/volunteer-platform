@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<!-- Shown with HTTP 404 when no certificate has the scanned or typed code. th:text escapes the
+     code, so a crafted address cannot inject HTML into the page. -->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Belge bulunamadı - İmece</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 64px 16px;
+            background: #eef3ef;
+            color: #1f2a24;
+            font-family: Arial, Helvetica, sans-serif;
+            text-align: center;
+        }
+        .box {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 40px 24px;
+            background: #ffffff;
+            border-top: 4px solid #b54a3c;
+        }
+        h1 { margin: 0 0 16px; font-size: 24px; }
+        p { color: #5c6b62; line-height: 1.5; }
+        .code { font-family: "Courier New", monospace; color: #1f2a24; }
+    </style>
+</head>
+<body>
+<div class="box">
+    <h1>Belge bulunamadı</h1>
+    <p>
+        <span class="code" th:text="${code}">IMC-XXXXXX</span> koduna sahip bir katılım belgesi yok.
+    </p>
+    <p>Kodu doğru yazdığınızdan emin olun. Bu belge size gösterildiyse geçerli olmayabilir.</p>
+</div>
+</body>
+</html>
