@@ -1,11 +1,14 @@
 package com.imece.service;
 
 import com.imece.dto.AdminUserResponse;
+import com.imece.dto.UserEnabledRequest;
 import com.imece.entity.Organization;
 import com.imece.entity.User;
 import com.imece.entity.enums.Role;
+import com.imece.exception.ApiException;
 import com.imece.repository.OrganizationRepository;
 import com.imece.repository.UserRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,5 +44,19 @@ public class UserAdminService {
         return users.stream()
                 .map(user -> AdminUserResponse.from(user, organizations.get(user.getId())))
                 .toList();
+    }
+
+    // Deactivation takes effect on the user's next request: the JWT filter reloads the user
+    // every time and drops disabled accounts. Admin accounts are off limits, which also stops
+    // the only admin from locking everyone out by disabling themself.
+    @Transactional
+    public AdminUserResponse setEnabled(Long userId, UserEnabledRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı"));
+        if (user.getRole() == Role.ADMIN) {
+            throw new ApiException(HttpStatus.CONFLICT, "Yönetici hesabı pasife alınamaz");
+        }
+        user.setEnabled(request.enabled());
+        return AdminUserResponse.from(user, organizationRepository.findByUserId(user.getId()).orElse(null));
     }
 }
