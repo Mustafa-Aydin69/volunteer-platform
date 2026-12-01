@@ -1,0 +1,38 @@
+{
+  "v": 3,
+  "createdOnFiles": {"v": 1, "at": "2026-12-02T10:00:00Z"},
+  "title": "İmece Arayüz Tasarımı",
+  "launch": {"view": "canvas"},
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {"x": 0, "y": 0, "w": 1280, "h": 1900, "title": "Ana sayfa", "expand": "fill"},
+    "Projects.dc.html": {"x": 1360, "y": 0, "w": 1280, "h": 1300, "title": "Projeler", "expand": "fill"},
+    "ProjectDetail.dc.html": {"x": 2720, "y": 0, "w": 1280, "h": 1250, "title": "Proje detayı", "expand": "fill"},
+    "Auth.dc.html": {"x": 4080, "y": 0, "w": 1280, "h": 1000, "title": "Giriş ve kayıt", "expand": "fill"},
+    "VolunteerDashboard.dc.html": {"x": 0, "y": 2280, "w": 1280, "h": 1050, "title": "Gönüllü · Özet", "expand": "fill"},
+    "VolunteerHours.dc.html": {"x": 1360, "y": 2280, "w": 1280, "h": 1050, "title": "Gönüllü · Saatlerim", "expand": "fill"},
+    "OrgApplications.dc.html": {"x": 0, "y": 3710, "w": 1280, "h": 1050, "title": "Kuruluş · Başvurular", "expand": "fill"},
+    "OrgParticipants.dc.html": {"x": 1360, "y": 3710, "w": 1280, "h": 1050, "title": "Kuruluş · Katılımcılar ve belgeler", "expand": "fill"},
+    "AdminUsers.dc.html": {"x": 0, "y": 5140, "w": 1280, "h": 1050, "title": "Admin · Kullanıcılar", "expand": "fill"}
+  },
+  "order": [
+    "Main.dc.html",
+    "Projects.dc.html",
+    "ProjectDetail.dc.html",
+    "Auth.dc.html",
+    "VolunteerDashboard.dc.html",
+    "VolunteerHours.dc.html",
+    "OrgApplications.dc.html",
+    "OrgParticipants.dc.html",
+    "AdminUsers.dc.html"
+  ],
+  "notes": {
+    "rowPublic": {"x": 0, "y": -300, "text": "Herkese açık sayfalar", "kind": "title1", "maxW": 5360},
+    "rowVolunteer": {"x": 0, "y": 1980, "text": "Gönüllü paneli", "kind": "title1", "maxW": 2640},
+    "rowOrg": {"x": 0, "y": 3410, "text": "Kuruluş paneli", "kind": "title1", "maxW": 2640},
+    "rowAdmin": {"x": 0, "y": 4840, "text": "Admin paneli", "kind": "title1", "maxW": 1280},
+    "noteBanner": {"x": 2720, "y": 3710, "w": 420, "size": "m", "fill": "orange", "text": "Onay bekleyen ya da reddedilmiş kuruluş, panelin en üstünde turuncu bir bant görür: \"Hesabınız yönetici onayı bekliyor. Onaylanana kadar proje yayınlayamazsınız.\" Reddedildiyse bantta ret nedeni yazar."},
+    "noteSystem": {"x": 2720, "y": 2280, "w": 420, "size": "m", "fill": "green", "text": "Ortak dil: ana renk #2f7d4f (belge sayfası ve e-postalarla aynı), zemin #f4f7f4, sistem yazı tipi. Durum rozetleri: Beklemede sarı, Onaylandı yeşil, Reddedildi kırmızı, Geri çekildi gri."}
+  },
+  "designSystems": []
+}

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>İmece · Ana sayfa</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f4f7f4}
+a{color:#2f7d4f}a:hover{color:#245f3c}
+</style>
+</helmet>
+<div style="font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #17241c; background: #f4f7f4; min-height: 100vh">
+
+  <header style="background: #ffffff; border-bottom: 1px solid #dbe5de">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+      <a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #17241c">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#2f7d4f"></circle><path d="M9 18c3-6 11-6 14 0M11 21c2.5-3 7.5-3 10 0" stroke="#ffffff" stroke-width="2" stroke-linecap="round"></path></svg>
+        <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em">İmece</span>
+      </a>
+      <nav aria-label="Ana menü" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+        <a href="Projects.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #17241c; text-decoration: none; font-weight: 500">Projeler</a>
+        <a href="Auth.dc.html" style="padding: 10px 14px; border-radius: 8px; color: #17241c; text-decoration: none; font-weight: 500">Giriş yap</a>
+        <a href="Auth.dc.html" style="padding: 10px 16px; border-radius: 8px; background: #2f7d4f; color: #ffffff; text-decoration: none; font-weight: 600">Kayıt ol</a>
+      </nav>
+    </div>
+  </header>
+
+  <section style="max-width: 1200px; margin: 0 auto; padding: 64px 24px 48px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 48px; align-items: center">
+    <div style="display: flex; flex-direction: column; gap: 20px">
+      <span style="align-self: flex-start; padding: 6px 12px; border-radius: 999px; background: #e3f0e7; color: #1f6b3d; font-size: 14px; font-weight: 600">Gönüllülük birlikte güzel</span>
+      <h1 style="margin: 0; font-size: 48px; line-height: 1.1; letter-spacing: -0.02em">Mahallene, şehrine<br>bir el ver.</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #56645b; max-width: 520px">Sivil toplum kuruluşlarının gönüllülük projelerini keşfet, başvur, çalıştığın saatleri kaydet ve proje bitince katılım belgeni al.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px">
+        <a href="Projects.dc.html" style="padding: 14px 22px; border-radius: 10px; background: #2f7d4f; color: #ffffff; text-decoration: none; font-weight: 600">Projeleri keşfet</a>
+        <a href="Auth.dc.html" style="padding: 14px 22px; border-radius: 10px; background: #ffffff; color: #17241c; border: 1px solid #c9d6cd; text-decoration: none; font-weight: 600">Kuruluş olarak katıl</a>
+      </div>
+    </div>
+
+    <div style="position: relative; display: flex; flex-direction: column; gap: 16px">
+      <div style="background: #ffffff; border: 1px solid #dbe5de; border-radius: 16px; padding: 24px; box-shadow: 0 12px 32px rgba(23,36,28,0.08); display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px">
+          <span style="padding: 4px 10px; border-radius: 999px; background: #e3f0e7; color: #1f6b3d; font-size: 13px; font-weight: 600">Çevre</span>
+          <span style="font-size: 14px; color: #56645b">28 Kasım 2026</span>
+        </div>
+        <div style="font-size: 22px; font-weight: 700">Caddebostan Sahil Temizliği</div>
+        <div style="font-size: 15px; color: #56645b">Yeşil Adım Derneği · İstanbul</div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="color: #56645b">Kontenjan</span><span style="font-weight: 600">12 / 20</span></div>
+          <div style="height: 8px; border-radius: 999px; background: #e7eee9"><div style="width: 60%; height: 8px; border-radius: 999px; background: #2f7d4f"></div></div>
+        </div>
+      </div>
+      <div style="align-self: flex-end; width: 78%; background: #17241c; color: #ffffff; border-radius: 16px; padding: 20px 22px; display: flex; align-items: center; gap: 16px">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#9fd3b0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"></circle><path d="M8.5 14.5 7 22l5-3 5 3-1.5-7.5"></path></svg>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; color: #b8c9bd">Katılım belgesi</span>
+          <span style="font-size: 17px; font-weight: 700; font-family: 'Courier New', monospace">IMC-7F3K9Q · 4,0 saat</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="İstatistikler" style="max-width: 1200px; margin: 0 auto; padding: 0 24px 56px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+      <sc-for list="{{stats}}" as="stat" hint-placeholder-count="3">
+        <div style="background: #ffffff; border: 1px solid #dbe5de; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 36px; font-weight: 700; color: #2f7d4f; letter-spacing: -0.02em">{{stat.value}}</span>
+          <span style="font-size: 15px; color: #56645b">{{stat.label}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="max-width: 1200px; margin: 0 auto; padding: 0 24px 64px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h2 style="margin: 0; font-size: 28px; letter-spacing: -0.01em">Yaklaşan projeler</h2>
+        <p style="margin: 0; color: #56645b">Başvurusu açık, en yakın tarihli altı proje</p>
+      </div>
+      <a href="Projects.dc.html" style="font-weight: 600; text-decoration: none">Tümünü gör →</a>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px">
+      <sc-for list="{{projects}}" as="p" hint-placeholder-count="6">
+        <a href="ProjectDetail.dc.html" style="background: #ffffff; border: 1px solid #dbe5de; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: #17241c">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <span style="padding: 4px 10px; border-radius: 999px; background: #e3f0e7; color: #1f6b3d; font-size: 13px; font-weight: 600">{{p.category}}</span>
+            <span style="font-size: 14px; color: #56645b">{{p.date}}</span>
+          </div>
+          <div style="font-size: 19px; font-weight: 700; line-height: 1.3">{{p.title}}</div>
+          <div style="font-size: 14px; color: #56645b">{{p.org}} · {{p.city}}</div>
+          <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px">
+            <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: #56645b">Kontenjan</span><span style="font-weight: 600">{{p.filled}} / {{p.quota}}</span></div>
+            <div style="height: 6px; border-radius: 999px; background: #e7eee9"><div style="width: {{p.percent}}; height: 6px; border-radius: 999px; background: #2f7d4f"></div></div>
+          </div>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="background: #ffffff; border-top: 1px solid #dbe5de; border-bottom: 1px solid #dbe5de">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 56px 24px; display: flex; flex-direction: column; gap: 28px">
+      <h2 style="margin: 0; font-size: 28px; letter-spacing: -0.01em">Nasıl işler?</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <span style="width: 40px; height: 40px; border-radius: 10px; background: #e3f0e7; color: #1f6b3d; display: flex; align-items: center; justify-content: center; font-weight: 700">1</span>
+          <div style="font-size: 18px; font-weight: 700">Başvur</div>
+          <p style="margin: 0; color: #56645b; line-height: 1.6">İlgini çeken projeye kısa bir motivasyon yazısıyla başvur. Kuruluş başvurunu onayladığında e-posta alırsın.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <span style="width: 40px; height: 40px; border-radius: 10px; background: #e3f0e7; color: #1f6b3d; display: flex; align-items: center; justify-content: center; font-weight: 700">2</span>
+          <div style="font-size: 18px; font-weight: 700">Katıl ve saatini kaydet</div>
+          <p style="margin: 0; color: #56645b; line-height: 1.6">Proje günlerinde çalıştığın saatleri gir. Kuruluş her kaydı onaylar ya da nedenini yazarak reddeder.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <span style="width: 40px; height: 40px; border-radius: 10px; background: #e3f0e7; color: #1f6b3d; display: flex; align-items: center; justify-content: center; font-weight: 700">3</span>
+          <div style="font-size: 18px; font-weight: 700">Belgeni al</div>
+          <p style="margin: 0; color: #56645b; line-height: 1.6">Proje bitince onaylı saatlerini gösteren, QR kodla doğrulanabilen katılım belgen oluşturulur.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer style="max-width: 1200px; margin: 0 auto; padding: 28px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; color: #56645b; font-size: 14px">
+    <span>İmece · Gönüllülük ve Sosyal Sorumluluk Projeleri Platformu</span>
+    <span>BLM22441 dönem projesi</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var projects = [
+      { category: 'Çevre', date: '28 Kas 2026', title: 'Caddebostan Sahil Temizliği', org: 'Yeşil Adım Derneği', city: 'İstanbul', filled: 12, quota: 20 },
+      { category: 'Eğitim', date: '5 Ara 2026', title: 'Köy Okulu Kitap Kampanyası', org: 'Okuyan Eller Vakfı', city: 'Ankara', filled: 7, quota: 15 },
+      { category: 'Hayvanlar', date: '7 Ara 2026', title: 'Barınak Bakım Günü', org: 'Pati Dostları', city: 'İzmir', filled: 18, quota: 20 },
+      { category: 'Sağlık', date: '12 Ara 2026', title: 'Kan Bağışı Kampanyası Gönüllüleri', org: 'Hayat Bağı Derneği', city: 'Bursa', filled: 4, quota: 10 },
+      { category: 'Çevre', date: '14 Ara 2026', title: 'Belgrad Ormanı Fidan Dikimi', org: 'Yeşil Adım Derneği', city: 'İstanbul', filled: 25, quota: 40 },
+      { category: 'Sosyal', date: '20 Ara 2026', title: 'Yaşlı Ziyareti ve Sohbet', org: 'Gönül Köprüsü', city: 'Eskişehir', filled: 3, quota: 12 }
+    ];
+    return {
+      stats: [
+        { value: '1.248', label: 'Kayıtlı gönüllü' },
+        { value: '36', label: 'Onaylı kuruluş' },
+        { value: '5.430,5', label: 'Onaylı gönüllü saati' }
+      ],
+      projects: projects.map(function (p) {
+        return Object.assign({}, p, { percent: Math.round(p.filled / p.quota * 100) + '%' });
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
