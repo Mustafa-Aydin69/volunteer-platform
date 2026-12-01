@@ -7,9 +7,11 @@ import com.imece.dto.UserResponse;
 import com.imece.entity.Organization;
 import com.imece.entity.User;
 import com.imece.entity.enums.Role;
+import com.imece.event.UserRegisteredEvent;
 import com.imece.exception.ApiException;
 import com.imece.repository.OrganizationRepository;
 import com.imece.repository.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -34,17 +36,20 @@ public class AuthService {
     private final OrganizationRepository organizationRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final ApplicationEventPublisher eventPublisher;
 
     // Compared against when the e-mail does not exist, so an unknown address costs the same
     // BCrypt time as a known one and response time does not reveal registered accounts.
     private final String dummyPasswordHash;
 
     public AuthService(UserRepository userRepository, OrganizationRepository organizationRepository,
-                       PasswordEncoder passwordEncoder, JwtService jwtService) {
+                       PasswordEncoder passwordEncoder, JwtService jwtService,
+                       ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.organizationRepository = organizationRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.eventPublisher = eventPublisher;
         this.dummyPasswordHash = passwordEncoder.encode("dummy-password-for-timing");
     }
 
@@ -71,6 +76,10 @@ public class AuthService {
             organization = organizationRepository.save(new Organization(
                     user, request.organizationName().trim(), request.organizationDescription()));
         }
+
+        // Delivered only after commit: a registration that rolls back sends no welcome mail.
+        eventPublisher.publishEvent(new UserRegisteredEvent(user.getId(), user.getEmail(), user.getFullName(),
+                user.getRole(), organization == null ? null : organization.getName()));
 
         return new AuthResponse(jwtService.generateToken(user), UserResponse.from(user, organization));
     }
