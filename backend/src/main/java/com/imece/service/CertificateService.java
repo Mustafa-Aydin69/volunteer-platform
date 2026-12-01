@@ -20,6 +20,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class CertificateService {
@@ -71,6 +72,14 @@ public class CertificateService {
         return certificateRepository.findAllByApplicationVolunteerIdOrderByIssuedAtDesc(userId).stream()
                 .map(certificate -> CertificateResponse.from(certificate, publicBaseUrl))
                 .toList();
+    }
+
+    // For the public page. Optional instead of an ApiException: the page answers a missing
+    // code with an HTML "not found" view, not with the API's JSON error body.
+    @Transactional(readOnly = true)
+    public Optional<CertificateResponse> findByCode(String code) {
+        return certificateRepository.findByCode(code)
+                .map(certificate -> CertificateResponse.from(certificate, publicBaseUrl));
     }
 
     // Cheap checks first, the database lookups last.
