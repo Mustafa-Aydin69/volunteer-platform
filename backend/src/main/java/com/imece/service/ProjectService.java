@@ -8,12 +8,14 @@ import com.imece.entity.Project;
 import com.imece.entity.enums.ApplicationStatus;
 import com.imece.entity.enums.OrganizationStatus;
 import com.imece.entity.enums.ProjectStatus;
+import com.imece.event.ProjectCancelledEvent;
 import com.imece.exception.ApiException;
 import com.imece.repository.ApplicationRepository;
 import com.imece.repository.ApplicationRepository.ProjectCount;
 import com.imece.repository.CategoryRepository;
 import com.imece.repository.OrganizationRepository;
 import com.imece.repository.ProjectRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,15 +38,18 @@ public class ProjectService {
     private final OrganizationRepository organizationRepository;
     private final CategoryRepository categoryRepository;
     private final ApplicationRepository applicationRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ProjectService(ProjectRepository projectRepository,
                           OrganizationRepository organizationRepository,
                           CategoryRepository categoryRepository,
-                          ApplicationRepository applicationRepository) {
+                          ApplicationRepository applicationRepository,
+                          ApplicationEventPublisher eventPublisher) {
         this.projectRepository = projectRepository;
         this.organizationRepository = organizationRepository;
         this.categoryRepository = categoryRepository;
         this.applicationRepository = applicationRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     // Public list: published projects that have not ended, soonest first. Blank filters are
@@ -145,8 +150,8 @@ public class ProjectService {
         return ProjectResponse.from(project, countApproved(project.getId()), today);
     }
 
-    // Cancelling keeps the row, so applications and their history stay intact. Notifying the
-    // applicants is added with the e-mail phase.
+    // Cancelling keeps the row, so applications and their history stay intact. Volunteers whose
+    // application was still pending or approved are told by e-mail after the commit.
     @Transactional
     public ProjectResponse cancel(Long userId, Long projectId) {
         Project project = findOwnProject(userId, projectId);
@@ -156,7 +161,24 @@ public class ProjectService {
         LocalDate today = today();
         ensureEditable(project, today, "iptal edilemez");
         project.setStatus(ProjectStatus.CANCELLED);
+        publishCancelled(project);
         return ProjectResponse.from(project, countApproved(project.getId()), today);
+    }
+
+    // Rejected and withdrawn applicants are left out: the project no longer concerns them.
+    private void publishCancelled(Project project) {
+        List<ProjectCancelledEvent.Recipient> recipients = applicationRepository
+                .findAllByProjectIdAndStatusIn(project.getId(),
+                        List.of(ApplicationStatus.PENDING, ApplicationStatus.APPROVED))
+                .stream()
+                .map(application -> application.getVolunteer())
+                .map(volunteer -> new ProjectCancelledEvent.Recipient(
+                        volunteer.getId(), volunteer.getEmail(), volunteer.getFullName()))
+                .toList();
+        if (!recipients.isEmpty()) {
+            eventPublisher.publishEvent(new ProjectCancelledEvent(project.getTitle(),
+                    project.getOrganization().getName(), project.getStartDate(), recipients));
+        }
     }
 
     // Hard delete is only for projects nobody applied to; otherwise cancel is the way out.
