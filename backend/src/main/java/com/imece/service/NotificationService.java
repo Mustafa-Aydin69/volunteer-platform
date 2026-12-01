@@ -3,6 +3,7 @@ package com.imece.service;
 import com.imece.dto.EmailMessage;
 import com.imece.dto.Notification;
 import com.imece.entity.NotificationLog;
+import com.imece.entity.User;
 import com.imece.entity.enums.NotificationStatus;
 import com.imece.repository.NotificationLogRepository;
 import com.imece.repository.UserRepository;
@@ -45,6 +46,13 @@ public class NotificationService {
     // One attempt, no retry: a failure is logged as FAILED and the user simply gets no mail.
     public void send(Notification notification) {
         String subject = truncate(notification.subject());
+        // One place for every mail type: a deactivated account gets no mail at all, including
+        // reminders. The extra SELECT per mail is cheap next to the HTTP call to Brevo.
+        if (!isActiveRecipient(notification.userId())) {
+            log.info("E-mail not sent (recipient deactivated): type={}, userId={}",
+                    notification.type(), notification.userId());
+            return;
+        }
         if (!emailSender.isEnabled()) {
             // No key: development without Brevo. Nothing is stored, see the design notes.
             log.info("E-mail not sent (Brevo disabled): type={}, to={}, subject={}",
@@ -84,6 +92,10 @@ public class NotificationService {
     private void record(Notification notification, String subject, NotificationStatus status) {
         transactionTemplate.executeWithoutResult(tx -> notificationLogRepository.save(new NotificationLog(
                 userRepository.getReferenceById(notification.userId()), notification.type(), subject, status)));
+    }
+
+    private boolean isActiveRecipient(Long userId) {
+        return userRepository.findById(userId).map(User::isEnabled).orElse(false);
     }
 
     private String truncate(String subject) {
