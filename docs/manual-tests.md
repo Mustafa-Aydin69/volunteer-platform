@@ -2522,3 +2522,87 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
 - [ ] Test 7
 - [ ] Test 8
 - [ ] Test 9
+
+---
+
+## 12.1: E-posta altyapısı ve hoş geldin e-postası
+
+- Commit'ler (eskiden yeniye):
+  - `3ab8139 chore(config): add brevo and reminder settings`
+  - `6ba8ebb feat(mail): add brevo properties`
+  - `96cd9bb feat(mail): enable async execution`
+  - `7e940a3 feat(mail): add notification log repository`
+  - `7bfecb0 feat(mail): add email message`
+  - `96786e3 feat(mail): add email sender interface`
+  - `d5fb9ca feat(mail): add brevo email sender`
+  - `73c0022 feat(mail): add notification email template`
+  - `fdc9637 feat(mail): add notification content`
+  - `d9f5240 feat(mail): add notification service`
+  - `9292a6e feat(mail): add user registered event`
+  - `ad43b8e feat(auth): publish event after registration`
+  - `e4cd322 feat(mail): send welcome email after registration`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Brevo hesabı açılmış, gönderen adresi doğrulanmış ve API anahtarı alınmış olmalı.
+- **Uyarı:** Gerçek gönderim yaparken `@test.com` gibi sahte adreslere kayıt açma. Bu e-postalar
+  geri döner ve çok sayıda geri dönen e-posta Brevo hesabının askıya alınmasına yol açabilir. Bu
+  bölümde `ADRESIN` yerine kendi Gmail kullanıcı adını yaz (`@`'den önceki kısım). Gmail,
+  `ADRESIN+gonullu@gmail.com` gibi adresleri senin gelen kutuna teslim eder.
+
+### Testler
+1. **Anahtar yokken e-posta gitmez.** IntelliJ'deki ortam değişkenlerinde `BREVO_API_KEY` henüz
+   tanımlı değilken uygulamayı başlat.
+   ```powershell
+   Send-Register @{ fullName='Mail Siz'; email='mailsiz@test.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   ```
+   - Beklenen: `STATUS 201`. IntelliJ'in **Run** panelinde şu satır görünür:
+     `E-mail not sent (Brevo disabled): type=WELCOME, to=mailsiz@test.com, subject=İmece'ye hoş geldiniz`
+   - Workbench'te `SELECT * FROM imece.notification_logs;` boş döner.
+2. **Gönüllüye hoş geldin e-postası.** Ortam değişkenlerine `BREVO_API_KEY` ve `BREVO_SENDER_EMAIL`
+   değerlerini ekle (bkz. "Bana düşen adımlar") ve uygulamayı yeniden başlat.
+   ```powershell
+   Send-Register @{ fullName='Gönüllü Deneme'; email='ADRESIN+gonullu@gmail.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   ```
+   - Beklenen: `STATUS 201`. Yanıt hemen gelir, Brevo'yu beklemez.
+   - Birkaç saniye içinde gelen kutunda "İmece'ye hoş geldiniz" konulu bir e-posta olur. İçinde
+     "Merhaba Gönüllü Deneme," ve gönüllü metni ("Projeleri keşfedip başvurabilir...") yazar.
+     Gelen kutusunda yoksa **Spam** klasörüne bak.
+   - Workbench: `SELECT user_id, type, subject, status, sent_at FROM imece.notification_logs;`
+     bir satır döner: `WELCOME`, `SENT`.
+3. **Kuruluşa hoş geldin e-postası**
+   ```powershell
+   Send-Register @{ fullName='Kurulus Deneme'; email='ADRESIN+kurulus@gmail.com'; password='sifre1234'; city='İstanbul'; role='ORGANIZATION'; organizationName='Deneme Derneği'; organizationDescription='Test' }
+   ```
+   - Beklenen: `STATUS 201`. Gelen e-postada "\"Deneme Derneği\" adına kuruluş hesabınız oluşturuldu."
+     ve "yönetici onayından sonra" cümlesi var. Log tablosunda ikinci `WELCOME` / `SENT` satırı.
+4. **Başarısız kayıt e-posta göndermez**
+   ```powershell
+   Send-Register @{ fullName='Gönüllü Deneme'; email='ADRESIN+gonullu@gmail.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu e-posta zaten kayıtlı"}`. Yeni e-posta gelmez; log
+     tablosunda hâlâ 2 satır var.
+5. **Brevo hatası kaydedilir, kayıt yine başarılı.** Ortam değişkeninde `BREVO_API_KEY` değerini
+   geçici olarak `yanlis-anahtar` yap ve uygulamayı yeniden başlat.
+   ```powershell
+   Send-Register @{ fullName='Hata Deneme'; email='ADRESIN+hata@gmail.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   ```
+   - Beklenen: `STATUS 201` (hesap açıldı). **Run** panelinde `E-mail failed: type=WELCOME, ...`
+     ile başlayan bir uyarı satırı var; sebep kısmında `401` geçer. API anahtarının kendisi bu satırda
+     **görünmez**. Log tablosunda yeni satır: `WELCOME`, `FAILED`. E-posta gelmez.
+   - Geri al: `BREVO_API_KEY`'e gerçek anahtarı geri yaz ve uygulamayı yeniden başlat.
+6. **Brevo panelinde görünür**: Brevo'da sol menüden **Transactional** > **Logs** sayfasını aç
+   (menü adı panel sürümüne göre **Transactional** > **Email** > **Logs** olabilir).
+   - Beklenen: test 2 ve 3'teki iki gönderim listede **Delivered** (ya da **Sent**) durumunda görünür.
+   - Temizlik (Workbench). `ADRESIN+gonullu` ve `ADRESIN+kurulus` hesaplarını **silme**; 12.2 ve 12.3'te
+     kullanılacak.
+     ```sql
+     DELETE n FROM imece.notification_logs n JOIN imece.users u ON u.id = n.user_id WHERE u.email IN ('mailsiz@test.com', 'ADRESIN+hata@gmail.com');
+     DELETE FROM imece.users WHERE email IN ('mailsiz@test.com', 'ADRESIN+hata@gmail.com');
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
