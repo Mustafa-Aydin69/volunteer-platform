@@ -103,6 +103,44 @@ public class NotificationListener {
                 "Belgeyi görüntüle", event.url()));
     }
 
+    @Async
+    @TransactionalEventListener
+    public void onOrganizationDecided(OrganizationDecidedEvent event) {
+        String name = quoted(event.organizationName());
+        List<String> paragraphs;
+        if (event.approved()) {
+            paragraphs = List.of(name + " kuruluş hesabınız yönetici tarafından onaylandı.",
+                    "Artık proje oluşturup yayınlayabilir, gönüllü başvurularını yönetebilirsiniz.");
+        } else if (event.rejectionReason() == null) {
+            paragraphs = List.of(name + " kuruluş hesabınız yönetici tarafından onaylanmadı.");
+        } else {
+            paragraphs = List.of(name + " kuruluş hesabınız yönetici tarafından onaylanmadı.",
+                    "Yöneticinin notu: " + event.rejectionReason());
+        }
+        notificationService.send(new Notification(
+                event.userId(), event.email(), event.contactName(), NotificationType.ORG_DECIDED,
+                event.approved() ? "Kuruluş hesabınız onaylandı" : "Kuruluş başvurunuz sonuçlandı",
+                event.approved() ? "Hesabınız onaylandı" : "Başvurunuz sonuçlandı",
+                paragraphs, null, null));
+    }
+
+    // One mail per recipient, each logged on its own: a failure for one volunteer does not
+    // stop the others, because NotificationService.send never throws for a Brevo error.
+    @Async
+    @TransactionalEventListener
+    public void onProjectCancelled(ProjectCancelledEvent event) {
+        List<String> paragraphs = List.of(
+                event.organizationName() + ", " + event.projectStartDate().format(DATE) + " tarihinde başlayacak olan "
+                        + quoted(event.projectTitle()) + " projesini iptal etti.",
+                "Bu proje için başvurun ya da katılımın artık geçerli değil. Başka projeleri keşfetmeye devam edebilirsin.");
+        for (ProjectCancelledEvent.Recipient recipient : event.recipients()) {
+            notificationService.send(new Notification(
+                    recipient.userId(), recipient.email(), recipient.name(), NotificationType.PROJECT_CANCELLED,
+                    "Proje iptal edildi: " + event.projectTitle(), "Proje iptal edildi",
+                    paragraphs, null, null));
+        }
+    }
+
     private static String quoted(String text) {
         return "\"" + text + "\"";
     }
