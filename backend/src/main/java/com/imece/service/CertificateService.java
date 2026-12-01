@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 @Service
 public class CertificateService {
@@ -63,6 +64,13 @@ public class CertificateService {
         Certificate certificate = certificateRepository.save(
                 new Certificate(application, newUniqueCode(), approvedHours));
         return CertificateResponse.from(certificate, publicBaseUrl);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CertificateResponse> getMine(Long userId) {
+        return certificateRepository.findAllByApplicationVolunteerIdOrderByIssuedAtDesc(userId).stream()
+                .map(certificate -> CertificateResponse.from(certificate, publicBaseUrl))
+                .toList();
     }
 
     // Cheap checks first, the database lookups last.
