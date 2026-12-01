@@ -47,6 +47,29 @@ public interface HourLogRepository extends JpaRepository<HourLog, Long> {
             "application.project.organization", "application.volunteer"})
     Optional<HourLog> findByIdAndApplicationProjectOrganizationUserId(Long id, Long userId);
 
+    // Certificate rule: no certificate while any log of the application awaits a decision.
+    boolean existsByApplicationIdAndStatus(Long applicationId, HourLogStatus status);
+
+    // Total of one application's logs in one status. sum over no rows is null; the caller
+    // treats that as 0.
+    @Query("""
+            select sum(h.hours) from HourLog h
+            where h.application.id = :applicationId and h.status = :status
+            """)
+    BigDecimal sumHours(@Param("applicationId") Long applicationId, @Param("status") HourLogStatus status);
+
+    // Platform-wide total in one status. Deactivated users' hours stay in: the work was done.
+    // Null when there are no logs; the caller treats that as 0.
+    @Query("select sum(h.hours) from HourLog h where h.status = :status")
+    BigDecimal sumAllHours(@Param("status") HourLogStatus status);
+
+    // One volunteer's total in one status, across all their applications. Null when none.
+    @Query("""
+            select sum(h.hours) from HourLog h
+            where h.application.volunteer.id = :volunteerId and h.status = :status
+            """)
+    BigDecimal sumVolunteerHours(@Param("volunteerId") Long volunteerId, @Param("status") HourLogStatus status);
+
     // Approved and pending totals for every application of a project, in one grouped query
     // instead of two sums per participant (N+1). "case ... end" without else yields null for
     // the other statuses, and sum skips nulls. An application with no logs is missing from

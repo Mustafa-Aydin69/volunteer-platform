@@ -22,6 +22,7 @@
         <jjwt.version>0.12.6</jjwt.version>
         <!-- The 2.8.x line targets Spring Boot 3.5; springdoc 3.x requires Spring Boot 4. -->
         <springdoc.version>2.8.17</springdoc.version>
+        <zxing.version>3.5.3</zxing.version>
     </properties>
 
     <dependencies>
@@ -68,6 +69,18 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
+        </dependency>
+        <!-- QR codes for certificate pages, drawn on the server so no outside service sees
+             the certificate code. core encodes the data, javase writes it as a PNG image. -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>${zxing.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>${zxing.version}</version>
         </dependency>
         <dependency>
             <groupId>com.mysql</groupId>

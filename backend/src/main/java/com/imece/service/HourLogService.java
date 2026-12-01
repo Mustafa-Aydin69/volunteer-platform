@@ -5,6 +5,7 @@ import com.imece.dto.HourLogResponse;
 import com.imece.dto.ParticipantResponse;
 import com.imece.dto.RejectRequest;
 import com.imece.entity.Application;
+import com.imece.entity.Certificate;
 import com.imece.entity.HourLog;
 import com.imece.entity.Project;
 import com.imece.entity.enums.ApplicationStatus;
@@ -135,8 +136,9 @@ public class HourLogService {
         return HourLogResponse.from(log);
     }
 
-    // Two queries whatever the roster size: the approved applications, then every total in
-    // one grouped sum. The map joins them in memory; a volunteer without logs gets 0 / 0.
+    // A fixed number of queries whatever the roster size: the approved applications, every
+    // total in one grouped sum, and the project's certificates. Maps join them in memory; a
+    // volunteer without logs gets 0 / 0, one without a certificate gets a null code.
     @Transactional(readOnly = true)
     public List<ParticipantResponse> getParticipants(Long userId, Long projectId) {
         // Unlike the list filters, this is a lookup of one project, so a foreign id is a 404.
@@ -147,6 +149,9 @@ public class HourLogService {
                 .sumHoursByApplication(projectId, HourLogStatus.APPROVED, HourLogStatus.PENDING).stream()
                 .collect(Collectors.toMap(HourLogRepository.ApplicationHours::getApplicationId,
                         Function.identity()));
+        Map<Long, String> certificateCodes = certificateRepository.findAllByApplicationProjectId(projectId).stream()
+                .collect(Collectors.toMap(certificate -> certificate.getApplication().getId(),
+                        Certificate::getCode));
 
         return applicationRepository
                 .findAllByProjectIdAndStatusOrderByVolunteerFullNameAsc(projectId, ApplicationStatus.APPROVED)
@@ -155,7 +160,8 @@ public class HourLogService {
                     HourLogRepository.ApplicationHours hours = totals.get(application.getId());
                     return ParticipantResponse.from(application,
                             hours == null ? BigDecimal.ZERO : orZero(hours.getApprovedHours()),
-                            hours == null ? BigDecimal.ZERO : orZero(hours.getPendingHours()));
+                            hours == null ? BigDecimal.ZERO : orZero(hours.getPendingHours()),
+                            certificateCodes.get(application.getId()));
                 })
                 .toList();
     }

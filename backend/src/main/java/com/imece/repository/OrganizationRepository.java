@@ -21,4 +21,7 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
 
     @EntityGraph(attributePaths = "user")
     List<Organization> findAllByStatusOrderByCreatedAtAsc(OrganizationStatus status);
+
+    // Statistics: organizations in a status whose account is still active.
+    long countByStatusAndUserEnabledTrue(OrganizationStatus status);
 }

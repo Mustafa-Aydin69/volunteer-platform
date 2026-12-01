@@ -2,11 +2,13 @@ package com.imece.repository;
 
 import com.imece.entity.Application;
 import com.imece.entity.enums.ApplicationStatus;
+import com.imece.entity.enums.ProjectStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -14,6 +16,9 @@ import java.util.Optional;
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
 
     long countByProjectIdAndStatus(Long projectId, ApplicationStatus status);
+
+    // Volunteer dashboard: the caller's own applications in one status.
+    long countByVolunteerIdAndStatus(Long volunteerId, ApplicationStatus status);
 
     // Any status counts, withdrawn and rejected included: those rows still reference the
     // project, and the volunteer's history must not lose them.
@@ -41,6 +46,25 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     @EntityGraph(attributePaths = {"volunteer"})
     List<Application> findAllByProjectIdAndStatusOrderByVolunteerFullNameAsc(Long projectId,
                                                                             ApplicationStatus status);
+
+    // Applicants still waiting or accepted when a project is cancelled; they get the notice.
+    // The volunteer is loaded in the same query because the mail needs name and e-mail.
+    @EntityGraph(attributePaths = {"volunteer"})
+    List<Application> findAllByProjectIdAndStatusIn(Long projectId, Collection<ApplicationStatus> statuses);
+
+    // Reminder job: approved volunteers of published projects starting on the given day who
+    // have not been reminded yet. reminder_sent_at keeps a second run from mailing them again.
+    @EntityGraph(attributePaths = {"project", "project.organization", "volunteer"})
+    @Query("""
+            select a from Application a
+            where a.status = :approved
+              and a.project.status = :published
+              and a.project.startDate = :startDate
+              and a.reminderSentAt is null
+            """)
+    List<Application> findDueReminders(@Param("startDate") LocalDate startDate,
+                                       @Param("approved") ApplicationStatus approved,
+                                       @Param("published") ProjectStatus published);
 
     // Applications to the organization's own projects, oldest first so the queue is handled
     // in arrival order. Ownership walks project.organization.user, so another organization's

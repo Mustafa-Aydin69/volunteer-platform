@@ -2206,3 +2206,858 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
 - [ ] Test 5
 - [ ] Test 6
 - [ ] Test 7
+
+---
+
+## 11.1: Kuruluş belge oluşturur
+
+- Commit'ler (eskiden yeniye):
+  - `4eb577b feat(certificate): add code lookup to certificate repository`
+  - `ad660a6 feat(hours): add pending check and status total per application`
+  - `b1817ea feat(certificate): add certificate code generator`
+  - `c88aa8d chore(config): add public base url for certificate links`
+  - `9940c6b feat(certificate): add certificate response`
+  - `8d22b3e feat(certificate): add certificate creation to service`
+  - `fe8efcf feat(certificate): add organization endpoint to issue certificates`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 10.4 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında, tarihleri
+  2026-12-20.
+- Not: Başvuru ve onay için proje bitmemiş olmalı, belge için bitmiş olmalı. Bu yüzden tarihler
+  Workbench'te iki kez değiştiriliyor.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/applications/A2/approve'
+```
+- Beklenen: üç kez `STATUS 201`, iki kez `STATUS 200`. `A1` (Elif, P1, onaylı), `A3` (Elif, P2,
+  bekliyor), `A2` (Can, P1, onaylı). Dikkat: ikinci başvuru `A3`, üçüncüsü `A2`.
+- Workbench'te:
+  ```sql
+  UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = P1;
+  ```
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3 }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=2 }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A2; workDate='2026-11-25'; hours=1 }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
+```
+- Beklenen: üç kez `STATUS 201`, iki kez `STATUS 200`. `H1` (Elif, 3 saat, onaylı), `H2` (Elif,
+  2 saat, bekliyor), `H3` (Can, 1 saat, reddedildi).
+
+### Testler
+1. **Proje bitmeden belge yok**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Proje bitmeden belge oluşturulamaz"}`
+   - Şimdi projeyi bitir (Workbench):
+     ```sql
+     UPDATE imece.projects SET end_date = '2026-11-28' WHERE id = P1;
+     ```
+2. **Bekleyen saat varken belge yok**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bekleyen saat kaydı varken belge oluşturulamaz"}`
+   - Sonra `H2`'yi onayla: `Send-Json Patch 'http://localhost:8080/api/org/hours/H2/approve'`
+     (`STATUS 200`; saat onayı proje bitince de yapılabilir).
+3. **Belge oluşur**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   ```
+   - Beklenen: `STATUS 201`.
+     - `code` `IMC-` ile başlıyor ve ardından 6 karakter var. Bu karakterlerde `0`, `O`, `1`, `I` yok.
+     - `totalHours` = `5.0` (3 + 2 onaylı saat).
+     - `url` = `http://localhost:8080/certificates/` + kod.
+     - `projectTitle`, `organizationName`, `volunteerName` ve `issuedAt` dolu.
+   - Kodu `K1` olarak not et. Workbench kontrolü:
+     `SELECT code, total_hours, issued_at FROM imece.certificates;` bir satır döner.
+4. **Aynı başvuruya ikinci belge**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu başvuru için belge zaten oluşturuldu"}`
+5. **Belgeden sonra saat girişi kapalı** (10.1 kuralı, gerçek belgeyle)
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-27'; hours=1 }
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Belge oluşturulduğu için saat girişi kapandı"}`
+6. **Onaylı saati olmayan gönüllü** (Can'in tek kaydı reddedildi)
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A2/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Onaylı saati olmayan gönüllüye belge oluşturulamaz"}`
+7. **Onaylı olmayan başvuru**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A3/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Sadece onaylı başvurulara belge oluşturulabilir"}`
+8. **İptal edilmiş proje**
+   ```sql
+   UPDATE imece.projects SET status = 'CANCELLED' WHERE id = P1;
+   ```
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A2/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"İptal edilmiş projeye belge oluşturulamaz"}`
+   - Geri al: `UPDATE imece.projects SET status = 'PUBLISHED' WHERE id = P1;`
+9. **Başka kuruluş ve gönüllü**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/applications/A2/certificate'
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   ```
+   - Beklenen: ilki `STATUS 404` `{"message":"Başvuru bulunamadı"}`, ikincisi `STATUS 403`
+     `{"message":"Bu işlem için yetkiniz yok"}`.
+10. **Swagger**: sayfayı yenile.
+    - Beklenen: yeni `org-certificate-controller` grubunda 1 endpoint
+      (POST `/api/org/applications/{id}/certificate`).
+    - Temizlik (Workbench, bu sırayla; belge ve saatler başvuruya bağlı olduğu için önce onlar):
+      ```sql
+      DELETE c FROM imece.certificates c JOIN imece.applications a ON a.id = c.application_id WHERE a.motivation = 'Test';
+      DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+      DELETE FROM imece.applications WHERE motivation = 'Test';
+      UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;
+      ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
+- [ ] Test 10
+
+---
+
+## 11.2: Gönüllü belgelerini görür, katılımcı listesinde belge kodu
+
+- Commit'ler (eskiden yeniye):
+  - `6af891e feat(certificate): add volunteer and project certificate lookups`
+  - `7fd62c3 feat(certificate): add volunteer certificate list to service`
+  - `fade770 feat(certificate): add volunteer certificate list endpoint`
+  - `e9473fc feat(hours): show certificate code in participant list`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 11.1 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) yayında, tarihleri 2026-12-20.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/applications/A2/approve'
+```
+- Beklenen: iki kez `STATUS 201`, iki kez `STATUS 200`. `A1` (Elif, P1), `A2` (Can, P1).
+- Workbench'te:
+  ```sql
+  UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = P1;
+  ```
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3 }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A2; workDate='2026-11-25'; hours=2 }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/hours/H2/approve'
+```
+- Beklenen: iki kez `STATUS 201`, iki kez `STATUS 200`. `H1` (Elif, 3 saat), `H2` (Can, 2 saat).
+- Projeyi bitir (Workbench):
+  ```sql
+  UPDATE imece.projects SET end_date = '2026-11-28' WHERE id = P1;
+  ```
+```powershell
+Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+```
+- Beklenen: `STATUS 201`. Kodu `K1` olarak not et. Can için henüz belge yok.
+
+### Testler
+1. **Katılımcı listesinde belge kodu**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects/P1/participants'
+   ```
+   - Beklenen: `STATUS 200`, Elif'te `certificateCode` = `K1`, Can'de `certificateCode` = `null`.
+     Saat toplamları 10.4'teki gibi (Elif `approvedHours` = `3.0`, Can `2.0`).
+2. **Gönüllü belgelerini görür**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/certificates'
+   ```
+   - Beklenen: `STATUS 200`, 1 kayıt: `code` = `K1`, `totalHours` = `3.0`,
+     `url` = `http://localhost:8080/certificates/K1`, `projectTitle`, `organizationName`,
+     `projectStartDate`, `projectEndDate` (`2026-11-28`), `issuedAt` dolu.
+3. **Belgesi olmayan gönüllü**
+   ```powershell
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/certificates'
+   ```
+   - Beklenen: `STATUS 200`, `[]`.
+4. **İkinci belge, herkes sadece kendisininkini görür**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/applications/A2/certificate'
+   Send-Get 'http://localhost:8080/api/org/projects/P1/participants'
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/certificates'
+   ```
+   - Beklenen: belge `STATUS 201`, kodu `K2` olarak not et. Katılımcı listesinde Elif `K1`, Can
+     `K2`. Can'in listesinde sadece `K2` var (`totalHours` = `2.0`); Elif'in `K1`'i yok.
+5. **Kuruluş gönüllü belgelerini çekemez**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/certificates'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+6. **Swagger**: sayfayı yenile.
+   - Beklenen: yeni `volunteer-certificate-controller` grubunda 1 endpoint
+     (GET `/api/volunteer/certificates`). `org-participant-controller` yanıt şemasında
+     `certificateCode` alanı var.
+   - Temizlik (Workbench, bu sırayla):
+     ```sql
+     DELETE c FROM imece.certificates c JOIN imece.applications a ON a.id = c.application_id WHERE a.motivation = 'Test';
+     DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+     DELETE FROM imece.applications WHERE motivation = 'Test';
+     UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+
+---
+
+## 11.3: Herkese açık belge sayfası ve QR
+
+- Commit'ler (eskiden yeniye):
+  - `dafda88 build: add zxing for certificate qr codes`
+  - `251acca feat(certificate): add certificate lookup by code`
+  - `aab02aa feat(certificate): add qr code service`
+  - `145ac76 feat(certificate): add public certificate lookup to service`
+  - `40b39ba feat(certificate): add public certificate page controller`
+  - `f8ab461 feat(certificate): add certificate page template`
+  - `87f13e8 feat(certificate): add certificate not found page`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 11.2 testleri ve temizliği yapılmış olmalı. ZXing yeni bir bağımlılık. IntelliJ'de sağdaki
+  **Maven** panelini aç ve üstteki dönen oklar simgesine (**Reload All Maven Projects**) tıkla.
+  Sonra uygulamayı yeniden başlat.
+
+### Hazırlık
+11.2'nin "Hazırlık" bölümünü aynen uygula: iki başvuru ve onaylar, tarihler, saatler ve onaylar,
+projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `K1` olarak not et.
+
+### Testler
+1. **Belge sayfası**: Tarayıcıda `http://localhost:8080/certificates/K1` adresini aç (`K1` yerine
+   gerçek kod).
+   - Beklenen:
+     - "Katılım Belgesi" başlığı.
+     - Elif'in adı soyadı.
+     - Kuruluş adı `Yeşil Adım Derneği` ve P1'in başlığı.
+     - Tarihler `20.11.2026 – 28.11.2026`.
+     - `3,0 saat` (virgüllü).
+     - Belge tarihi bugün, doğrulama kodu `K1`.
+     - Sağ altta QR kod.
+   - Sayfada e-posta adresi yok.
+2. **Giriş gerekmez**: Tarayıcıda gizli pencere aç (Chrome: `Ctrl+Shift+N`) ve aynı adresi yapıştır.
+   - Beklenen: sayfa aynen açılır; 401 hatası ya da giriş sayfası yok.
+3. **QR doğru adresi taşır**: Telefonun kamerasını ekrandaki QR'a tut.
+   - Beklenen: kamera `http://localhost:8080/certificates/K1` bağlantısını gösterir.
+   - Bağlantıya dokunursan telefonda sayfa açılmaz. Bu normal: telefon kendi `localhost`'una gider.
+     AWS'de `PUBLIC_BASE_URL` ortam değişkeni sunucunun adresi olunca telefonda da açılacak.
+4. **Çok kez okutulabilir**: Sayfayı `F5` ile 3–4 kez yenile.
+   - Beklenen: her seferinde aynı belge açılır. Workbench'te `SELECT COUNT(*) FROM imece.certificates;`
+     sonucu hâlâ 1 (sayfa açmak yeni kayıt oluşturmaz).
+5. **Yazdırma**: Sayfada **Yazdır** düğmesine bas (ya da `Ctrl+P`).
+   - Beklenen: önizlemede gri arka plan ve **Yazdır** düğmesi yok; sadece belge çerçevesi ve QR var.
+6. **Küçük harfli kod da bulunur**: Adresteki kodu küçük harfle yaz (ör. `imc-7f3k9q`).
+   - Beklenen: aynı belge açılır. Sebep: MySQL'in varsayılan karşılaştırması büyük/küçük harfe
+     duyarsız.
+7. **Olmayan kod**: `http://localhost:8080/certificates/IMC-YOKYOK` adresini aç.
+   - Beklenen: "Belge bulunamadı" sayfası ve içinde `IMC-YOKYOK`; JSON hata değil. Durum kodunu
+     PowerShell'de kontrol et:
+     ```powershell
+     try { Invoke-WebRequest 'http://localhost:8080/certificates/IMC-YOKYOK' -UseBasicParsing } catch { [int]$_.Exception.Response.StatusCode }
+     ```
+     Beklenen çıktı: `404`.
+8. **Adrese HTML yazılamaz**: `http://localhost:8080/certificates/%3Cb%3Ekalin` adresini aç.
+   - Beklenen: "Belge bulunamadı" sayfasında kod alanında `<b>kalin` **düz yazı olarak** görünür;
+     "kalin" kalın yazılmaz. Thymeleaf `th:text` içeriği kaçışlıyor (escape).
+9. **Telefon genişliği**: Belge sayfasında `F12` tuşuna bas, açılan panelin sol üstündeki telefon-tablet
+   simgesine (**Toggle device toolbar**) tıkla ve üstteki listeden **iPhone 12 Pro**'yu seç.
+   - Beklenen: yatay kaydırma çubuğu yok; alt kısımda tarih/kod ve QR alt alta, ortalanmış.
+   - Bitince aynı simgeye tekrar tıklayıp normal görünüme dön.
+   - Temizlik: 11.2'nin temizlik satırlarını (dört satır) Workbench'te sırayla çalıştır.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
+
+---
+
+## 12.1: E-posta altyapısı ve hoş geldin e-postası
+
+- Commit'ler (eskiden yeniye):
+  - `3ab8139 chore(config): add brevo and reminder settings`
+  - `6ba8ebb feat(mail): add brevo properties`
+  - `96cd9bb feat(mail): enable async execution`
+  - `7e940a3 feat(mail): add notification log repository`
+  - `7bfecb0 feat(mail): add email message`
+  - `96786e3 feat(mail): add email sender interface`
+  - `d5fb9ca feat(mail): add brevo email sender`
+  - `73c0022 feat(mail): add notification email template`
+  - `fdc9637 feat(mail): add notification content`
+  - `d9f5240 feat(mail): add notification service`
+  - `9292a6e feat(mail): add user registered event`
+  - `ad43b8e feat(auth): publish event after registration`
+  - `e4cd322 feat(mail): send welcome email after registration`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Brevo hesabı açılmış, gönderen adresi doğrulanmış ve API anahtarı alınmış olmalı.
+- **Uyarı:** Gerçek gönderim yaparken `@test.com` gibi sahte adreslere kayıt açma. Bu e-postalar
+  geri döner ve çok sayıda geri dönen e-posta Brevo hesabının askıya alınmasına yol açabilir. Bu
+  bölümde `ADRESIN` yerine kendi Gmail kullanıcı adını yaz (`@`'den önceki kısım). Gmail,
+  `ADRESIN+gonullu@gmail.com` gibi adresleri senin gelen kutuna teslim eder.
+
+### Testler
+1. **Anahtar yokken e-posta gitmez.** IntelliJ'deki ortam değişkenlerinde `BREVO_API_KEY` henüz
+   tanımlı değilken uygulamayı başlat.
+   ```powershell
+   Send-Register @{ fullName='Mail Siz'; email='mailsiz@test.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   ```
+   - Beklenen: `STATUS 201`. IntelliJ'in **Run** panelinde şu satır görünür:
+     `E-mail not sent (Brevo disabled): type=WELCOME, to=mailsiz@test.com, subject=İmece'ye hoş geldiniz`
+   - Workbench'te `SELECT * FROM imece.notification_logs;` boş döner.
+2. **Gönüllüye hoş geldin e-postası.** Ortam değişkenlerine `BREVO_API_KEY` ve `BREVO_SENDER_EMAIL`
+   değerlerini ekle (bkz. "Bana düşen adımlar") ve uygulamayı yeniden başlat.
+   ```powershell
+   Send-Register @{ fullName='Gönüllü Deneme'; email='ADRESIN+gonullu@gmail.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   ```
+   - Beklenen: `STATUS 201`. Yanıt hemen gelir, Brevo'yu beklemez.
+   - Birkaç saniye içinde gelen kutunda "İmece'ye hoş geldiniz" konulu bir e-posta olur. İçinde
+     "Merhaba Gönüllü Deneme," ve gönüllü metni ("Projeleri keşfedip başvurabilir...") yazar.
+     Gelen kutusunda yoksa **Spam** klasörüne bak.
+   - Workbench: `SELECT user_id, type, subject, status, sent_at FROM imece.notification_logs;`
+     bir satır döner: `WELCOME`, `SENT`.
+3. **Kuruluşa hoş geldin e-postası**
+   ```powershell
+   Send-Register @{ fullName='Kurulus Deneme'; email='ADRESIN+kurulus@gmail.com'; password='sifre1234'; city='İstanbul'; role='ORGANIZATION'; organizationName='Deneme Derneği'; organizationDescription='Test' }
+   ```
+   - Beklenen: `STATUS 201`. Gelen e-postada "\"Deneme Derneği\" adına kuruluş hesabınız oluşturuldu."
+     ve "yönetici onayından sonra" cümlesi var. Log tablosunda ikinci `WELCOME` / `SENT` satırı.
+4. **Başarısız kayıt e-posta göndermez**
+   ```powershell
+   Send-Register @{ fullName='Gönüllü Deneme'; email='ADRESIN+gonullu@gmail.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu e-posta zaten kayıtlı"}`. Yeni e-posta gelmez; log
+     tablosunda hâlâ 2 satır var.
+5. **Brevo hatası kaydedilir, kayıt yine başarılı.** Ortam değişkeninde `BREVO_API_KEY` değerini
+   geçici olarak `yanlis-anahtar` yap ve uygulamayı yeniden başlat.
+   ```powershell
+   Send-Register @{ fullName='Hata Deneme'; email='ADRESIN+hata@gmail.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   ```
+   - Beklenen: `STATUS 201` (hesap açıldı). **Run** panelinde `E-mail failed: type=WELCOME, ...`
+     ile başlayan bir uyarı satırı var; sebep kısmında `401` geçer. API anahtarının kendisi bu satırda
+     **görünmez**. Log tablosunda yeni satır: `WELCOME`, `FAILED`. E-posta gelmez.
+   - Geri al: `BREVO_API_KEY`'e gerçek anahtarı geri yaz ve uygulamayı yeniden başlat.
+6. **Brevo panelinde görünür**: Brevo'da sol menüden **Transactional** > **Logs** sayfasını aç
+   (menü adı panel sürümüne göre **Transactional** > **Email** > **Logs** olabilir).
+   - Beklenen: test 2 ve 3'teki iki gönderim listede **Delivered** (ya da **Sent**) durumunda görünür.
+   - Temizlik (Workbench). `ADRESIN+gonullu` ve `ADRESIN+kurulus` hesaplarını **silme**; 12.2 ve 12.3'te
+     kullanılacak.
+     ```sql
+     DELETE n FROM imece.notification_logs n JOIN imece.users u ON u.id = n.user_id WHERE u.email IN ('mailsiz@test.com', 'ADRESIN+hata@gmail.com');
+     DELETE FROM imece.users WHERE email IN ('mailsiz@test.com', 'ADRESIN+hata@gmail.com');
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+
+---
+
+## 12.2: Başvuru ve belge e-postaları
+
+- Commit'ler (eskiden yeniye):
+  - `d815592 feat(mail): add application submitted event`
+  - `ea8385a feat(mail): add application decided event`
+  - `4e48570 feat(mail): add certificate issued event`
+  - `a043601 feat(application): publish events on apply and decisions`
+  - `b676b6a feat(certificate): publish event when a certificate is issued`
+  - `beeb486 feat(mail): send application and certificate emails`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 12.1 testleri yapılmış olmalı. `ADRESIN+gonullu@gmail.com` (gönüllü) ve
+  `ADRESIN+kurulus@gmail.com` (Deneme Derneği, onay bekliyor) hesapları var. Brevo anahtarı ortam
+  değişkeninde tanımlı.
+- Bu bölümdeki bütün e-postalar gerçek adreslere gider; eski `@test.com` hesaplarını kullanma.
+
+### Hazırlık
+1. Admin olarak Deneme Derneği'ni onayla:
+   ```powershell
+   Send-Login @{ email='admin@imece.local'; password='ADMIN_SIFREN' }
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/O1/approve'
+   ```
+   - `O1`: listedeki Deneme Derneği'nin `id`'si. Beklenen: `STATUS 200`, `status` = `APPROVED`.
+2. Kuruluş olarak proje aç ve yayınla (`New-Project` fonksiyonu 8.2'deki gibi tanımlı olmalı):
+   ```powershell
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='Mail Testi'; quota=5 })
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PM/publish'
+   ```
+   - Beklenen: `STATUS 201`, sonra `STATUS 200`. Projenin `id`'sini `PM` olarak not et.
+3. İkinci gönüllüyü kaydet (bir hoş geldin e-postası daha gelir):
+   ```powershell
+   Send-Register @{ fullName='Gönüllü İki'; email='ADRESIN+gonullu2@gmail.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   ```
+
+### Testler
+1. **Başvuru: iki e-posta**
+   ```powershell
+   Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PM; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 201`. `B1` olarak not et. Gelen kutusunda iki e-posta:
+     - "Başvurun alındı: Mail Testi" ("Deneme Derneği kuruluşunun "Mail Testi" projesine başvurun
+       alındı."), `+gonullu` adresine.
+     - "Yeni başvuru: Mail Testi" ("Gönüllü Deneme, "Mail Testi" projenize başvurdu."), `+kurulus`
+       adresine. Gmail'de e-postayı aç ve "Kime" satırından adresi kontrol et.
+   - Workbench: `SELECT u.email, n.type, n.status FROM imece.notification_logs n JOIN imece.users u ON u.id = n.user_id ORDER BY n.id DESC LIMIT 2;`
+     iki satır, ikisi de `APPLICATION_RECEIVED` / `SENT`, farklı e-postalar.
+2. **Geri çekip yeniden başvurma da bildirilir**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/B1/withdraw'
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PM; motivation='Test' }
+   ```
+   - Beklenen: `STATUS 200`, sonra `STATUS 201` (aynı `id`). Geri çekme e-posta göndermez; yeniden
+     başvuru yine iki e-posta gönderir.
+3. **Onay e-postası**
+   ```powershell
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/B1/approve'
+   ```
+   - Beklenen: `STATUS 200`. "Başvurun onaylandı: Mail Testi" e-postası; içinde "Proje 20.12.2026
+     tarihinde başlıyor" ve hatırlatma cümlesi.
+4. **Nedenli red e-postası**
+   ```powershell
+   Send-Login @{ email='ADRESIN+gonullu2@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PM; motivation='Test' }
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/B2/reject' @{ reason='Kontenjan planı değişti' }
+   ```
+   - `B2`: ilk komutun yanıtındaki `id`. Beklenen: başvuruda iki e-posta (test 1 gibi, gönüllü adı
+     "Gönüllü İki"). Redde "Başvurun sonuçlandı: Mail Testi" e-postası, içinde "bu sefer kabul edemedi"
+     ve "Kuruluşun notu: Kontenjan planı değişti".
+5. **Başarısız işlem e-posta göndermez**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/applications/B1/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu başvuru için karar zaten verildi"}`. Yeni e-posta gelmez;
+     `SELECT COUNT(*) FROM imece.notification_logs;` sonucu değişmez.
+6. **Belge e-postası.** Projeyi başlat, saat gir, onayla, projeyi bitir, belge oluştur:
+   ```sql
+   UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = PM;
+   ```
+   ```powershell
+   Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=B1; workDate='2026-11-25'; hours=2.5 }
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/hours/HM/approve'
+   ```
+   - `HM`: saat kaydının `id`'si. Saat girme ve onaylama e-posta göndermez.
+   ```sql
+   UPDATE imece.projects SET end_date = '2026-11-28' WHERE id = PM;
+   ```
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/B1/certificate'
+   ```
+   - Beklenen: `STATUS 201`. "Katılım belgen hazır: Mail Testi" e-postası; içinde "2,5 saatlik
+     katılımın", belge kodu ve yeşil **Belgeyi görüntüle** düğmesi.
+   - Düğmeye bilgisayarda tıkla: 11.3'teki belge sayfası açılır.
+7. **Log özeti**
+   ```sql
+   SELECT type, status, COUNT(*) FROM imece.notification_logs GROUP BY type, status;
+   ```
+   - Beklenen: `FAILED` satırı yok (12.1'in temizliğinden sonra). `APPLICATION_RECEIVED` 6,
+     `APPLICATION_DECIDED` 2, `CERTIFICATE_READY` 1.
+   - Temizlik (Workbench, bu sırayla). Hesaplar ve log kayıtları 12.3 ve 12.4 için kalıyor.
+     ```sql
+     DELETE c FROM imece.certificates c JOIN imece.applications a ON a.id = c.application_id WHERE a.project_id = PM;
+     DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.project_id = PM;
+     DELETE FROM imece.applications WHERE project_id = PM;
+     DELETE FROM imece.projects WHERE id = PM;
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+
+---
+
+## 12.3: Kuruluş kararı ve proje iptali e-postaları
+
+- Commit'ler (eskiden yeniye):
+  - `7fccc33 feat(mail): add organization decided event`
+  - `12c3475 feat(organization): publish event on admin decisions`
+  - `4bc8b65 feat(application): add project applications lookup by statuses`
+  - `a3e12e6 feat(mail): add project cancelled event`
+  - `3694849 feat(project): publish event when a project is cancelled`
+  - `510d6ad feat(mail): send organization decision and project cancellation emails`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 12.2 testleri ve temizliği yapılmış olmalı. `ADRESIN+gonullu`, `ADRESIN+gonullu2` ve
+  `ADRESIN+kurulus` (Deneme Derneği, onaylı) hesapları var. `New-Project` fonksiyonu tanımlı.
+
+### Testler
+1. **Kuruluş onay e-postası**
+   ```powershell
+   Send-Register @{ fullName='Kurulus Iki'; email='ADRESIN+kurulus2@gmail.com'; password='sifre1234'; city='İstanbul'; role='ORGANIZATION'; organizationName='Onay Derneği'; organizationDescription='Test' }
+   Send-Login @{ email='admin@imece.local'; password='ADMIN_SIFREN' }
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/O2/approve'
+   ```
+   - `O2`: listedeki Onay Derneği'nin `id`'si. Beklenen: önce hoş geldin e-postası, onaydan sonra
+     "Kuruluş hesabınız onaylandı" e-postası ("Onay Derneği" kuruluş hesabınız yönetici tarafından
+     onaylandı... Artık proje oluşturup yayınlayabilir...).
+2. **Kuruluş red e-postası (nedenli)**
+   ```powershell
+   Send-Register @{ fullName='Kurulus Uc'; email='ADRESIN+kurulus3@gmail.com'; password='sifre1234'; city='İstanbul'; role='ORGANIZATION'; organizationName='Red Derneği'; organizationDescription='Test' }
+   Send-Login @{ email='admin@imece.local'; password='ADMIN_SIFREN' }
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/O3/reject' @{ reason='Belgeler eksik' }
+   ```
+   - Beklenen: "Kuruluş başvurunuz sonuçlandı" e-postası; içinde "onaylanmadı" ve
+     "Yöneticinin notu: Belgeler eksik".
+3. **İkinci karar e-posta göndermez**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/O3/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kuruluş için karar zaten verildi"}`, yeni e-posta yok.
+4. **Proje iptali: bekleyen ve onaylı gönüllüye e-posta**
+   ```powershell
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='İptal Testi'; quota=5 })
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PI/publish'
+   Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PI; motivation='Test' }
+   Send-Login @{ email='ADRESIN+gonullu2@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PI; motivation='Test' }
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/I2/approve'
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PI/cancel'
+   ```
+   - `PI`: projenin `id`'si. `I2`: ikinci başvurunun `id`'si. Başvuru ve onay e-postaları 12.2'deki
+     gibi gelir.
+   - Beklenen: iptal `STATUS 200`. İki "Proje iptal edildi: İptal Testi" e-postası, biri `+gonullu`
+     (bekleyen), biri `+gonullu2` (onaylı) adresine. İçinde "Deneme Derneği, 20.12.2026 tarihinde
+     başlayacak olan "İptal Testi" projesini iptal etti."
+   - Workbench: `SELECT u.email, n.type, n.status FROM imece.notification_logs n JOIN imece.users u ON u.id = n.user_id WHERE n.type = 'PROJECT_CANCELLED';`
+     iki satır, ikisi de `SENT`.
+5. **Tekrar iptal e-posta göndermez**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PI/cancel'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Proje zaten iptal edilmiş"}`, yeni e-posta yok.
+6. **Geri çekmiş ve reddedilmiş gönüllüye iptal e-postası gitmez**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='İptal Testi 2'; quota=5 })
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PJ/publish'
+   Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PJ; motivation='Test' }
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/J1/withdraw'
+   Send-Login @{ email='ADRESIN+gonullu2@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PJ; motivation='Test' }
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/J2/reject'
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PJ/cancel'
+   ```
+   - `PJ`: ikinci projenin `id`'si; `J1`, `J2`: başvuruların `id`'leri.
+   - Beklenen: iptal `STATUS 200`, ama "Proje iptal edildi: İptal Testi 2" e-postası **gelmez**.
+     Test 4'teki sorgu hâlâ iki satır döner.
+   - Temizlik (Workbench). Hesaplar 12.4 için kalıyor:
+     ```sql
+     DELETE a FROM imece.applications a JOIN imece.projects p ON p.id = a.project_id WHERE p.title IN ('İptal Testi', 'İptal Testi 2');
+     DELETE FROM imece.projects WHERE title IN ('İptal Testi', 'İptal Testi 2');
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+
+---
+
+## 12.4: Hatırlatma görevi
+
+- Commit'ler (eskiden yeniye):
+  - `33e065f feat(reminder): enable scheduling`
+  - `31d7590 feat(reminder): add due reminder query`
+  - `bc78194 feat(reminder): add reminder due event`
+  - `bad75b6 feat(reminder): add reminder service`
+  - `d476c77 feat(reminder): add daily reminder job`
+  - `6fedcbc feat(mail): send project reminder emails`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 12.3 testleri ve temizliği yapılmış olmalı. `ADRESIN+gonullu`, `ADRESIN+gonullu2` ve
+  `ADRESIN+kurulus` hesapları var, Brevo anahtarı tanımlı.
+- Test için görev her dakika çalışacak. IntelliJ'de ortam değişkenlerine
+  `REMINDER_CRON=0 * * * * *` ekle (altı alan: saniye, dakika, saat, gün, ay, haftanın günü; "her
+  dakikanın 0. saniyesi") ve uygulamayı yeniden başlat.
+  - Beklenen: **Run** panelinde her dakika başında
+    `Reminder run for projects starting ...: 0 reminder(s)` satırı.
+
+### Hazırlık
+```powershell
+$yarin = (Get-Date).AddDays(1).ToString('yyyy-MM-dd')
+Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='Hatırlatma Testi'; quota=5; startDate=$yarin; endDate=$yarin })
+Send-Json Patch 'http://localhost:8080/api/org/projects/PR/publish'
+Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PR; motivation='Test' }
+Send-Login @{ email='ADRESIN+gonullu2@gmail.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PR; motivation='Test' }
+Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
+```
+- `PR`: projenin `id`'si. `R1`: `+gonullu`'nun başvurusu (onaylanıyor). `R2`: `+gonullu2`'nin başvurusu
+  (bekliyor). Başvuru ve onay e-postaları 12.2'deki gibi gelir.
+
+### Testler
+1. **Onaylı gönüllüye hatırlatma.** Bir sonraki dakika başını bekle.
+   - Beklenen: **Run** panelinde `Reminder run for projects starting <yarının tarihi>: 1 reminder(s)`.
+     `+gonullu` adresine "Yarın görüşüyoruz: Hatırlatma Testi" e-postası. İçinde yarının tarihi ve
+     "Adres: Caddebostan Sahili, Kadıköy, İstanbul".
+   - `+gonullu2` (bekleyen başvuru) hatırlatma almaz.
+   - Workbench: `SELECT id, status, reminder_sent_at FROM imece.applications WHERE project_id = PR;`
+     `R1` satırında `reminder_sent_at` dolu, `R2` satırında `NULL`.
+2. **Aynı kişiye ikinci kez gitmez.** Bir dakika daha bekle.
+   - Beklenen: `0 reminder(s)`, yeni e-posta yok.
+3. **Geri çekip yeniden başvuran yeniden hatırlatılır**
+   ```powershell
+   Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/R1/withdraw'
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PR; motivation='Test' }
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
+   ```
+   - Beklenen: yeniden başvuruda `reminder_sent_at` `NULL` olur (9.1'deki `reopen`). Bir sonraki
+     dakikada `1 reminder(s)` ve yeni bir hatırlatma e-postası.
+4. **İptal edilmiş proje hatırlatılmaz**
+   ```sql
+   UPDATE imece.applications SET reminder_sent_at = NULL WHERE id = R1;
+   UPDATE imece.projects SET status = 'CANCELLED' WHERE id = PR;
+   ```
+   - Beklenen: bir sonraki dakikada `0 reminder(s)`, e-posta yok.
+   - Geri al: `UPDATE imece.projects SET status = 'PUBLISHED' WHERE id = PR;`
+5. **Log kaydı**
+   ```sql
+   SELECT u.email, n.type, n.status FROM imece.notification_logs n JOIN imece.users u ON u.id = n.user_id WHERE n.type = 'REMINDER';
+   ```
+   - Beklenen: iki satır, ikisi de `+gonullu` / `REMINDER` / `SENT`. Not: test 4'ü geri aldıktan sonra
+     `reminder_sent_at` hâlâ `NULL` olduğu için bir sonraki dakikada üçüncü hatırlatma gider; sorguyu
+     geri almadan önce çalıştır ya da üç satırı normal kabul et.
+6. **Normal zamanlamaya dönüş**: IntelliJ'de `REMINDER_CRON` ortam değişkenini sil ve uygulamayı
+   yeniden başlat.
+   - Beklenen: artık her dakika `Reminder run` satırı yazılmaz; görev her gün 09:00'da çalışır.
+   - Temizlik (Workbench):
+     ```sql
+     DELETE FROM imece.applications WHERE project_id = PR;
+     DELETE FROM imece.projects WHERE id = PR;
+     ```
+   - Faz 12 bittiyse test hesaplarını da silebilirsin (sıra önemli):
+     ```sql
+     DELETE n FROM imece.notification_logs n JOIN imece.users u ON u.id = n.user_id WHERE u.email LIKE 'ADRESIN+%';
+     DELETE o FROM imece.organizations o JOIN imece.users u ON u.id = o.user_id WHERE u.email LIKE 'ADRESIN+%';
+     DELETE FROM imece.users WHERE email LIKE 'ADRESIN+%';
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+
+---
+
+## 13.1: Ana sayfa istatistikleri
+
+- Commit'ler (eskiden yeniye):
+  - `dd034db feat(stats): add active user count by role`
+  - `1735fb1 feat(stats): add active organization count by status`
+  - `75a48e4 feat(stats): add platform-wide hour total`
+  - `fc4387c feat(stats): add public stats response`
+  - `338da73 feat(stats): add dashboard service with public stats`
+  - `dce1cf4 feat(stats): add public stats endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Uygulama çalışıyor. Sayılar veritabanındaki duruma bağlı olduğu için beklenen değerler
+  Workbench sorgularıyla hesaplanıyor.
+
+### Testler
+1. **Giriş yapmadan istatistik**
+   ```powershell
+   Invoke-RestMethod 'http://localhost:8080/api/stats' | ConvertTo-Json
+   ```
+   - Bu komut `Authorization` başlığı göndermez, yani ziyaretçi gibi sorar.
+   - Beklenen: `volunteerCount`, `organizationCount`, `totalApprovedHours` alanları (hata yok).
+   - Workbench'te karşılaştır; üç sonuç yanıttaki üç sayıyla aynı olmalı:
+     ```sql
+     SELECT COUNT(*) FROM imece.users WHERE role = 'VOLUNTEER' AND enabled = 1;
+     SELECT COUNT(*) FROM imece.organizations o JOIN imece.users u ON u.id = o.user_id WHERE o.status = 'APPROVED' AND u.enabled = 1;
+     SELECT COALESCE(SUM(hours), 0) FROM imece.hour_logs WHERE status = 'APPROVED';
+     ```
+   - Saat kaydı yoksa `totalApprovedHours` = `0` (`null` değil).
+2. **Yeni gönüllü sayıya eklenir, pasif gönüllü çıkar**
+   ```powershell
+   Send-Register @{ fullName='Sayim Deneme'; email='sayim@test.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   Invoke-RestMethod 'http://localhost:8080/api/stats' | ConvertTo-Json
+   ```
+   - Beklenen: `volunteerCount` test 1'dekinden 1 fazla. (Brevo anahtarı tanımlıysa bu sahte adrese
+     e-posta gitmesin diye testi anahtarsız çalıştır ya da adresi `ADRESIN+sayim@gmail.com` yap.)
+   ```sql
+   UPDATE imece.users SET enabled = 0 WHERE email = 'sayim@test.com';
+   ```
+   ```powershell
+   Invoke-RestMethod 'http://localhost:8080/api/stats' | ConvertTo-Json
+   ```
+   - Beklenen: `volunteerCount` yine test 1'deki değer.
+3. **Onay bekleyen ve reddedilen kuruluş sayılmaz**: Yanıttaki `organizationCount` ile şu sorguyu
+   karşılaştır:
+   ```sql
+   SELECT status, COUNT(*) FROM imece.organizations GROUP BY status;
+   ```
+   - Beklenen: `organizationCount` sadece `APPROVED` satırındaki sayıya eşit (pasif hesabı yoksa).
+4. **Swagger**: sayfayı yenile.
+   - Beklenen: yeni `stats-controller` grubunda 1 endpoint (GET `/api/stats`).
+   - Temizlik: `DELETE FROM imece.users WHERE email = 'sayim@test.com';`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+
+---
+
+## 13.2: Gönüllü özeti
+
+- Commit'ler (eskiden yeniye):
+  - `6d4beb1 feat(stats): add volunteer application count`
+  - `2e8306a feat(stats): add volunteer hour total`
+  - `14bbfc0 feat(stats): add volunteer certificate count`
+  - `4b1289e feat(stats): add volunteer dashboard response`
+  - `e2c1a3f feat(stats): add volunteer dashboard to service`
+  - `ba9dce7 feat(stats): add volunteer dashboard endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 11.2 sonrası temizlik yapılmış olmalı (Elif ve Can'in başvurusu yok). P1 ve P2 yayında,
+  tarihleri 2026-12-20. **Brevo anahtarını tanımlamadan çalıştır**: `@test.com` adreslerine e-posta
+  gitmesin.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+```
+- `A1`: Elif'in P1 başvurusu (onaylanıyor). P2 başvurusu bekliyor.
+- Workbench: `UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = P1;`
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3 }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=2 }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+```
+- `H1`: 3 saatlik kayıt (onaylı). 2 saatlik kayıt bekliyor.
+
+### Testler
+1. **Özet**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/volunteer/dashboard'
+   ```
+   - Beklenen: `STATUS 200`, `pendingApplications` = 1, `approvedApplications` = 1,
+     `approvedHours` = `3.0`, `pendingHours` = `2.0`, `certificateCount` = 0.
+2. **Saat onayı ve belgeden sonra**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H2/approve'
+   ```
+   - `H2`: 2 saatlik kaydın `id`'si.
+   - Workbench: `UPDATE imece.projects SET end_date = '2026-11-28' WHERE id = P1;`
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/dashboard'
+   ```
+   - Beklenen: belge `STATUS 201`. Özette `approvedHours` = `5.0`, `pendingHours` = `0`,
+     `certificateCount` = 1. Başvuru sayıları aynı.
+3. **Hiç kaydı olmayan gönüllü**
+   ```powershell
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/dashboard'
+   ```
+   - Beklenen: bütün sayılar 0; saatler `null` değil `0`. Elif'in sayıları Can'e görünmez.
+4. **Kuruluş göremez**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/dashboard'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+5. **Swagger**: `volunteer-dashboard-controller` grubunda 1 endpoint (GET `/api/volunteer/dashboard`).
+   - Temizlik (Workbench, bu sırayla):
+     ```sql
+     DELETE c FROM imece.certificates c JOIN imece.applications a ON a.id = c.application_id WHERE a.motivation = 'Test';
+     DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+     DELETE FROM imece.applications WHERE motivation = 'Test';
+     UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5

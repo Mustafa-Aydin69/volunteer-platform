@@ -4,14 +4,18 @@ import com.imece.dto.ApplicationRequest;
 import com.imece.dto.ApplicationResponse;
 import com.imece.dto.RejectRequest;
 import com.imece.entity.Application;
+import com.imece.entity.Organization;
 import com.imece.entity.Project;
 import com.imece.entity.User;
 import com.imece.entity.enums.ApplicationStatus;
 import com.imece.entity.enums.ProjectStatus;
+import com.imece.event.ApplicationDecidedEvent;
+import com.imece.event.ApplicationSubmittedEvent;
 import com.imece.exception.ApiException;
 import com.imece.repository.ApplicationRepository;
 import com.imece.repository.ProjectRepository;
 import com.imece.repository.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -33,13 +37,16 @@ public class ApplicationService {
     private final ApplicationRepository applicationRepository;
     private final ProjectRepository projectRepository;
     private final UserRepository userRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ApplicationService(ApplicationRepository applicationRepository,
                               ProjectRepository projectRepository,
-                              UserRepository userRepository) {
+                              UserRepository userRepository,
+                              ApplicationEventPublisher eventPublisher) {
         this.applicationRepository = applicationRepository;
         this.projectRepository = projectRepository;
         this.userRepository = userRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     // A volunteer has at most one row per project. A withdrawn row is reused (back to
@@ -68,6 +75,7 @@ public class ApplicationService {
             application = applicationRepository.save(
                     new Application(project, findUser(userId), motivation));
         }
+        publishSubmitted(application);
         return ApplicationResponse.from(application, today);
     }
 
@@ -128,6 +136,7 @@ public class ApplicationService {
 
         application.setStatus(ApplicationStatus.APPROVED);
         application.setDecidedAt(LocalDateTime.now());
+        publishDecided(application);
         return ApplicationResponse.from(application, today);
     }
 
@@ -141,7 +150,30 @@ public class ApplicationService {
         application.setStatus(ApplicationStatus.REJECTED);
         application.setRejectionReason(StringUtils.hasText(reason) ? reason.trim() : null);
         application.setDecidedAt(LocalDateTime.now());
+        publishDecided(application);
         return ApplicationResponse.from(application, today());
+    }
+
+    // Events carry plain values read here, inside the transaction, where lazy fields such as
+    // the organization's user can still be loaded. The mail itself goes out after commit.
+    private void publishSubmitted(Application application) {
+        Project project = application.getProject();
+        User volunteer = application.getVolunteer();
+        Organization organization = project.getOrganization();
+        User organizationUser = organization.getUser();
+        eventPublisher.publishEvent(new ApplicationSubmittedEvent(
+                volunteer.getId(), volunteer.getEmail(), volunteer.getFullName(),
+                organizationUser.getId(), organizationUser.getEmail(), organizationUser.getFullName(),
+                organization.getName(), project.getTitle()));
+    }
+
+    private void publishDecided(Application application) {
+        Project project = application.getProject();
+        User volunteer = application.getVolunteer();
+        eventPublisher.publishEvent(new ApplicationDecidedEvent(
+                volunteer.getId(), volunteer.getEmail(), volunteer.getFullName(),
+                project.getOrganization().getName(), project.getTitle(), project.getStartDate(),
+                application.getStatus() == ApplicationStatus.APPROVED, application.getRejectionReason()));
     }
 
     private Application findForOrganization(Long userId, Long applicationId) {
