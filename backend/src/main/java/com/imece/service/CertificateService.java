@@ -4,14 +4,17 @@ import com.imece.dto.CertificateResponse;
 import com.imece.entity.Application;
 import com.imece.entity.Certificate;
 import com.imece.entity.Project;
+import com.imece.entity.User;
 import com.imece.entity.enums.ApplicationStatus;
 import com.imece.entity.enums.HourLogStatus;
 import com.imece.entity.enums.ProjectStatus;
+import com.imece.event.CertificateIssuedEvent;
 import com.imece.exception.ApiException;
 import com.imece.repository.ApplicationRepository;
 import com.imece.repository.CertificateRepository;
 import com.imece.repository.HourLogRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,17 +38,20 @@ public class CertificateService {
     private final HourLogRepository hourLogRepository;
     private final CertificateCodeGenerator codeGenerator;
     private final String publicBaseUrl;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CertificateService(CertificateRepository certificateRepository,
                               ApplicationRepository applicationRepository,
                               HourLogRepository hourLogRepository,
                               CertificateCodeGenerator codeGenerator,
-                              @Value("${app.public-base-url}") String publicBaseUrl) {
+                              @Value("${app.public-base-url}") String publicBaseUrl,
+                              ApplicationEventPublisher eventPublisher) {
         this.certificateRepository = certificateRepository;
         this.applicationRepository = applicationRepository;
         this.hourLogRepository = hourLogRepository;
         this.codeGenerator = codeGenerator;
         this.publicBaseUrl = publicBaseUrl;
+        this.eventPublisher = eventPublisher;
     }
 
     // The total is frozen into the certificate. That is safe only because nothing can change
@@ -64,7 +70,13 @@ public class CertificateService {
 
         Certificate certificate = certificateRepository.save(
                 new Certificate(application, newUniqueCode(), approvedHours));
-        return CertificateResponse.from(certificate, publicBaseUrl);
+        CertificateResponse response = CertificateResponse.from(certificate, publicBaseUrl);
+        User volunteer = application.getVolunteer();
+        eventPublisher.publishEvent(new CertificateIssuedEvent(
+                volunteer.getId(), volunteer.getEmail(), volunteer.getFullName(),
+                response.organizationName(), response.projectTitle(), response.totalHours(),
+                response.code(), response.url()));
+        return response;
     }
 
     @Transactional(readOnly = true)
