@@ -44,6 +44,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             select p from Project p
             where p.status = :status
               and p.endDate >= :today
+              and p.organization.user.enabled = true
               and (:categoryId is null or p.category.id = :categoryId)
               and (:city is null or p.city = :city)
               and (:q is null or p.title like concat('%', :q, '%'))
@@ -55,8 +56,14 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
                          @Param("city") String city,
                          @Param("q") String q);
 
+    // Public detail and the apply check. A project of a deactivated organization is hidden like
+    // a draft: nobody would answer its applications.
     @EntityGraph(attributePaths = {"organization", "category"})
-    Optional<Project> findByIdAndStatus(Long id, ProjectStatus status);
+    @Query("""
+            select p from Project p
+            where p.id = :id and p.status = :status and p.organization.user.enabled = true
+            """)
+    Optional<Project> findVisibleByIdAndStatus(@Param("id") Long id, @Param("status") ProjectStatus status);
 
     // SELECT ... FOR UPDATE: the row stays locked until the transaction ends, so a second
     // approval for the same project waits here instead of reading the same quota count.

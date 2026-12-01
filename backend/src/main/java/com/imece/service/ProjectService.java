@@ -65,7 +65,7 @@ public class ProjectService {
     // projects are hidden as if they did not exist.
     @Transactional(readOnly = true)
     public ProjectResponse getPublishedProject(Long projectId) {
-        Project project = projectRepository.findByIdAndStatus(projectId, ProjectStatus.PUBLISHED)
+        Project project = projectRepository.findVisibleByIdAndStatus(projectId, ProjectStatus.PUBLISHED)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proje bulunamadı"));
         return ProjectResponse.from(project, countApproved(project.getId()), today());
     }

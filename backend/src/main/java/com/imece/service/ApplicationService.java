@@ -54,7 +54,7 @@ public class ApplicationService {
     @Transactional
     public ApplicationResponse apply(Long userId, ApplicationRequest request) {
         // Drafts and cancelled projects are invisible to volunteers, so they are "not found".
-        Project project = projectRepository.findByIdAndStatus(request.projectId(), ProjectStatus.PUBLISHED)
+        Project project = projectRepository.findVisibleByIdAndStatus(request.projectId(), ProjectStatus.PUBLISHED)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proje bulunamadı"));
         LocalDate today = today();
         if (project.getEndDate().isBefore(today)) {
