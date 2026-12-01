@@ -42,6 +42,11 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     List<Application> findAllByProjectIdAndStatusOrderByVolunteerFullNameAsc(Long projectId,
                                                                             ApplicationStatus status);
 
+    // Applicants still waiting or accepted when a project is cancelled; they get the notice.
+    // The volunteer is loaded in the same query because the mail needs name and e-mail.
+    @EntityGraph(attributePaths = {"volunteer"})
+    List<Application> findAllByProjectIdAndStatusIn(Long projectId, Collection<ApplicationStatus> statuses);
+
     // Applications to the organization's own projects, oldest first so the queue is handled
     // in arrival order. Ownership walks project.organization.user, so another organization's
     // project id simply matches nothing. A null filter switches its condition off.
