@@ -3061,3 +3061,80 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
 - [ ] Test 3
 - [ ] Test 4
 - [ ] Test 5
+
+---
+
+## 13.3: Kuruluş özeti
+
+- Commit'ler (eskiden yeniye):
+  - `269927c feat(stats): add organization project count`
+  - `177d9a6 feat(stats): add organization application count`
+  - `56f0845 feat(stats): add organization hour count and total`
+  - `9fe8150 feat(stats): add organization certificate count`
+  - `7be1616 feat(stats): add organization dashboard response`
+  - `c698716 feat(stats): add organization dashboard to service`
+  - `10a695b feat(stats): add organization dashboard endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 13.2 temizliği yapılmış olmalı. Brevo anahtarı tanımsız.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+```
+- `A1`: Elif'in başvurusu (onaylanıyor). Can'in başvurusu bekliyor.
+- Workbench: `UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = P1;`
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3 }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=2 }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+```
+- `H1`: 3 saatlik kayıt. 2 saatlik kayıt bekliyor.
+
+### Testler
+1. **Özet**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/dashboard'
+   ```
+   - Beklenen: `STATUS 200`, `pendingApplications` = 1, `approvedApplications` = 1,
+     `pendingHourLogs` = 1, `approvedHours` = `3.0`, `certificatesIssued` = 0.
+   - Proje sayılarını Workbench'le karşılaştır:
+     ```sql
+     SELECT p.status, COUNT(*) FROM imece.projects p
+     JOIN imece.organizations o ON o.id = p.organization_id
+     JOIN imece.users u ON u.id = o.user_id
+     WHERE u.email = 'yesiladim@test.com' GROUP BY p.status;
+     ```
+     `draftProjects`, `publishedProjects`, `cancelledProjects` bu satırlarla aynı (olmayan durum 0).
+2. **Başka kuruluşun sayıları karışmaz**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/dashboard'
+   ```
+   - Beklenen: `STATUS 200`; başvuru, saat ve belge sayıları 0, `approvedHours` = `0`. Yeşil Adım'ın
+     sayıları burada görünmez.
+3. **Gönüllü göremez**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/org/dashboard'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+4. **Swagger**: `org-dashboard-controller` grubunda 1 endpoint (GET `/api/org/dashboard`).
+   - Temizlik (Workbench, bu sırayla):
+     ```sql
+     DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+     DELETE FROM imece.applications WHERE motivation = 'Test';
+     UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
