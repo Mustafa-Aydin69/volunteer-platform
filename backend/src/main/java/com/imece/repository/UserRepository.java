@@ -17,4 +17,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     // Statistics count only active accounts; a deactivated user is not part of the community.
     long countByRoleAndEnabledTrue(Role role);
+
+    // Admin dashboard: deactivated accounts of any role.
+    long countByEnabledFalse();
 }
