@@ -18,6 +18,9 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
     // Volunteer dashboard.
     long countByApplicationVolunteerId(Long volunteerId);
 
+    // Organization dashboard: certificates issued on the caller's projects.
+    long countByApplicationProjectOrganizationUserId(Long userId);
+
     // The volunteer's certificates, newest first. "ApplicationVolunteerId" keeps it to the
     // caller's own; the graph loads everything CertificateResponse reads in one query.
     @EntityGraph(attributePaths = {"application", "application.project",
