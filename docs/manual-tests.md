@@ -2936,10 +2936,10 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
 ### Testler
 1. **Giriş yapmadan istatistik**
    ```powershell
-   $global:token = ''
-   Send-Get 'http://localhost:8080/api/stats'
+   Invoke-RestMethod 'http://localhost:8080/api/stats' | ConvertTo-Json
    ```
-   - Beklenen: `STATUS 200`, `volunteerCount`, `organizationCount`, `totalApprovedHours` alanları.
+   - Bu komut `Authorization` başlığı göndermez, yani ziyaretçi gibi sorar.
+   - Beklenen: `volunteerCount`, `organizationCount`, `totalApprovedHours` alanları (hata yok).
    - Workbench'te karşılaştır; üç sonuç yanıttaki üç sayıyla aynı olmalı:
      ```sql
      SELECT COUNT(*) FROM imece.users WHERE role = 'VOLUNTEER' AND enabled = 1;
@@ -2950,8 +2950,7 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
 2. **Yeni gönüllü sayıya eklenir, pasif gönüllü çıkar**
    ```powershell
    Send-Register @{ fullName='Sayim Deneme'; email='sayim@test.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
-   $global:token = ''
-   Send-Get 'http://localhost:8080/api/stats'
+   Invoke-RestMethod 'http://localhost:8080/api/stats' | ConvertTo-Json
    ```
    - Beklenen: `volunteerCount` test 1'dekinden 1 fazla. (Brevo anahtarı tanımlıysa bu sahte adrese
      e-posta gitmesin diye testi anahtarsız çalıştır ya da adresi `ADRESIN+sayim@gmail.com` yap.)
@@ -2959,7 +2958,7 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
    UPDATE imece.users SET enabled = 0 WHERE email = 'sayim@test.com';
    ```
    ```powershell
-   Send-Get 'http://localhost:8080/api/stats'
+   Invoke-RestMethod 'http://localhost:8080/api/stats' | ConvertTo-Json
    ```
    - Beklenen: `volunteerCount` yine test 1'deki değer.
 3. **Onay bekleyen ve reddedilen kuruluş sayılmaz**: Yanıttaki `organizationCount` ile şu sorguyu
