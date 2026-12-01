@@ -14,4 +14,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
 
     boolean existsByRole(Role role);
+
+    // Statistics count only active accounts; a deactivated user is not part of the community.
+    long countByRoleAndEnabledTrue(Role role);
 }
