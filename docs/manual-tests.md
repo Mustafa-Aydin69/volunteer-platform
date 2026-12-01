@@ -2917,3 +2917,63 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
 - [ ] Test 4
 - [ ] Test 5
 - [ ] Test 6
+
+---
+
+## 13.1: Ana sayfa istatistikleri
+
+- Commit'ler (eskiden yeniye):
+  - `dd034db feat(stats): add active user count by role`
+  - `1735fb1 feat(stats): add active organization count by status`
+  - `75a48e4 feat(stats): add platform-wide hour total`
+  - `fc4387c feat(stats): add public stats response`
+  - `338da73 feat(stats): add dashboard service with public stats`
+  - `dce1cf4 feat(stats): add public stats endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Uygulama çalışıyor. Sayılar veritabanındaki duruma bağlı olduğu için beklenen değerler
+  Workbench sorgularıyla hesaplanıyor.
+
+### Testler
+1. **Giriş yapmadan istatistik**
+   ```powershell
+   $global:token = ''
+   Send-Get 'http://localhost:8080/api/stats'
+   ```
+   - Beklenen: `STATUS 200`, `volunteerCount`, `organizationCount`, `totalApprovedHours` alanları.
+   - Workbench'te karşılaştır; üç sonuç yanıttaki üç sayıyla aynı olmalı:
+     ```sql
+     SELECT COUNT(*) FROM imece.users WHERE role = 'VOLUNTEER' AND enabled = 1;
+     SELECT COUNT(*) FROM imece.organizations o JOIN imece.users u ON u.id = o.user_id WHERE o.status = 'APPROVED' AND u.enabled = 1;
+     SELECT COALESCE(SUM(hours), 0) FROM imece.hour_logs WHERE status = 'APPROVED';
+     ```
+   - Saat kaydı yoksa `totalApprovedHours` = `0` (`null` değil).
+2. **Yeni gönüllü sayıya eklenir, pasif gönüllü çıkar**
+   ```powershell
+   Send-Register @{ fullName='Sayim Deneme'; email='sayim@test.com'; password='sifre1234'; city='İstanbul'; role='VOLUNTEER' }
+   $global:token = ''
+   Send-Get 'http://localhost:8080/api/stats'
+   ```
+   - Beklenen: `volunteerCount` test 1'dekinden 1 fazla. (Brevo anahtarı tanımlıysa bu sahte adrese
+     e-posta gitmesin diye testi anahtarsız çalıştır ya da adresi `ADRESIN+sayim@gmail.com` yap.)
+   ```sql
+   UPDATE imece.users SET enabled = 0 WHERE email = 'sayim@test.com';
+   ```
+   ```powershell
+   Send-Get 'http://localhost:8080/api/stats'
+   ```
+   - Beklenen: `volunteerCount` yine test 1'deki değer.
+3. **Onay bekleyen ve reddedilen kuruluş sayılmaz**: Yanıttaki `organizationCount` ile şu sorguyu
+   karşılaştır:
+   ```sql
+   SELECT status, COUNT(*) FROM imece.organizations GROUP BY status;
+   ```
+   - Beklenen: `organizationCount` sadece `APPROVED` satırındaki sayıya eşit (pasif hesabı yoksa).
+4. **Swagger**: sayfayı yenile.
+   - Beklenen: yeni `stats-controller` grubunda 1 endpoint (GET `/api/stats`).
+   - Temizlik: `DELETE FROM imece.users WHERE email = 'sayim@test.com';`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
