@@ -22,6 +22,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     // Organization dashboard: the caller's own projects in one status.
     long countByOrganizationUserIdAndStatus(Long userId, ProjectStatus status);
 
+    // Admin dashboard: platform-wide projects in one status.
+    long countByStatus(ProjectStatus status);
+
     // "OrganizationUserId" walks project.organization.user.id, so the logged-in user's id from
     // the token is enough; no separate organization lookup is needed. Organization and category
     // are loaded in the same query because every response shows their names.
