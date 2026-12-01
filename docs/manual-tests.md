@@ -3138,3 +3138,68 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
 - [ ] Test 2
 - [ ] Test 3
 - [ ] Test 4
+
+---
+
+## 13.4: Admin özeti
+
+- Commit'ler (eskiden yeniye):
+  - `d43d0b4 feat(stats): add disabled user count`
+  - `c1a7f12 feat(stats): add project count by status`
+  - `e1b9674 feat(stats): add admin dashboard response`
+  - `9199430 feat(stats): add admin dashboard to service`
+  - `a4f861b feat(stats): add admin dashboard endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Uygulama çalışıyor. Sayılar veritabanının o anki durumuna bağlı; beklenenler
+  Workbench'le hesaplanıyor.
+
+### Testler
+1. **Özet ve karşılaştırma**
+   ```powershell
+   Send-Login @{ email='admin@imece.local'; password='ADMIN_SIFREN' }
+   Send-Get 'http://localhost:8080/api/admin/dashboard'
+   ```
+   - Beklenen: `STATUS 200` ve yedi alan. Workbench'teki sonuçlarla aynı olmalı:
+     ```sql
+     SELECT role, enabled, COUNT(*) FROM imece.users GROUP BY role, enabled;
+     SELECT COUNT(*) FROM imece.organizations o JOIN imece.users u ON u.id = o.user_id WHERE o.status = 'PENDING' AND u.enabled = 1;
+     SELECT COUNT(*) FROM imece.projects WHERE status = 'PUBLISHED';
+     SELECT COALESCE(SUM(hours), 0) FROM imece.hour_logs WHERE status = 'APPROVED';
+     SELECT COUNT(*) FROM imece.certificates;
+     ```
+     - `volunteerCount`: `VOLUNTEER` / `enabled = 1` satırı.
+     - `organizationCount`: `ORGANIZATION` / `enabled = 1` satırı.
+     - `disabledUsers`: `enabled = 0` satırlarının toplamı (yoksa 0).
+     - Diğerleri sırasıyla kalan dört sorgu.
+2. **Değişiklik yansır**: Yeni bir kuruluş kaydet (Brevo anahtarı tanımsızken):
+   ```powershell
+   Send-Register @{ fullName='Ozet Deneme'; email='ozet@test.com'; password='sifre1234'; city='İstanbul'; role='ORGANIZATION'; organizationName='Özet Derneği'; organizationDescription='Test' }
+   Send-Login @{ email='admin@imece.local'; password='ADMIN_SIFREN' }
+   Send-Get 'http://localhost:8080/api/admin/dashboard'
+   ```
+   - Beklenen: `organizationCount` ve `pendingOrganizations` birer artmış.
+   ```sql
+   UPDATE imece.users SET enabled = 0 WHERE email = 'ozet@test.com';
+   ```
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/dashboard'
+   ```
+   - Beklenen: `organizationCount` ve `pendingOrganizations` eski değerinde, `disabledUsers` bir artmış.
+3. **Kuruluş ve gönüllü göremez**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/admin/dashboard'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+4. **Swagger**: `admin-dashboard-controller` grubunda 1 endpoint (GET `/api/admin/dashboard`).
+   - Temizlik (Workbench, bu sırayla):
+     ```sql
+     DELETE o FROM imece.organizations o JOIN imece.users u ON u.id = o.user_id WHERE u.email = 'ozet@test.com';
+     DELETE FROM imece.users WHERE email = 'ozet@test.com';
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
