@@ -3203,3 +3203,61 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
 - [ ] Test 2
 - [ ] Test 3
 - [ ] Test 4
+
+---
+
+## 14.1: Admin kullanıcı listesi
+
+- Commit'ler (eskiden yeniye):
+  - `c6e19f2 feat(admin): add organization lookup by user ids`
+  - `1edd0d6 feat(admin): add user list queries`
+  - `024f822 feat(admin): add admin user response`
+  - `41b65af feat(admin): add user list to service`
+  - `3aa46a3 feat(admin): add user list endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: Uygulama çalışıyor; elif, can, yesiladim, mavipati ve admin hesapları var.
+
+### Testler
+1. **Tüm kullanıcılar**
+   ```powershell
+   Send-Login @{ email='admin@imece.local'; password='ADMIN_SIFREN' }
+   Send-Get 'http://localhost:8080/api/admin/users'
+   ```
+   - Beklenen: `STATUS 200`, en yeni kayıt en üstte. Her satırda `enabled` ve `createdAt` var;
+     `passwordHash` **yok**.
+   - `yesiladim@test.com` satırında `organizationName` = `Yeşil Adım Derneği`,
+     `organizationStatus` = `APPROVED`; `mavipati@test.com` satırında `REJECTED`.
+   - Gönüllülerde ve admin'de `organizationName` ve `organizationStatus` = `null`.
+   - Satır sayısı Workbench'teki `SELECT COUNT(*) FROM imece.users;` ile aynı.
+2. **Rol filtresi**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/users?role=ORGANIZATION'
+   Send-Get 'http://localhost:8080/api/admin/users?role=VOLUNTEER'
+   Send-Get 'http://localhost:8080/api/admin/users?role=YANLIS'
+   ```
+   - Beklenen: ilki sadece kuruluşlar, ikincisi sadece gönüllüler (`STATUS 200`). Üçüncüsü
+     `STATUS 400`, `{"message":"Geçersiz istek"}`.
+3. **Pasif kullanıcı listede görünür**
+   ```sql
+   UPDATE imece.users SET enabled = 0 WHERE email = 'can@test.com';
+   ```
+   ```powershell
+   Send-Get 'http://localhost:8080/api/admin/users?role=VOLUNTEER'
+   ```
+   - Beklenen: Can'in satırında `enabled` = `false` (silinmez, listede kalır).
+   - Geri al: `UPDATE imece.users SET enabled = 1 WHERE email = 'can@test.com';`
+4. **Admin dışındakiler göremez**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/admin/users'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+5. **Swagger**: `admin-user-controller` grubunda 1 endpoint (GET `/api/admin/users`, `role` parametresi
+   açılır listede `VOLUNTEER`, `ORGANIZATION`, `ADMIN`).
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
