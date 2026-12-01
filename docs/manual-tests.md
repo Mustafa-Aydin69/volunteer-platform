@@ -2729,3 +2729,98 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
 - [ ] Test 5
 - [ ] Test 6
 - [ ] Test 7
+
+---
+
+## 12.3: Kuruluş kararı ve proje iptali e-postaları
+
+- Commit'ler (eskiden yeniye):
+  - `7fccc33 feat(mail): add organization decided event`
+  - `12c3475 feat(organization): publish event on admin decisions`
+  - `4bc8b65 feat(application): add project applications lookup by statuses`
+  - `a3e12e6 feat(mail): add project cancelled event`
+  - `3694849 feat(project): publish event when a project is cancelled`
+  - `510d6ad feat(mail): send organization decision and project cancellation emails`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 12.2 testleri ve temizliği yapılmış olmalı. `ADRESIN+gonullu`, `ADRESIN+gonullu2` ve
+  `ADRESIN+kurulus` (Deneme Derneği, onaylı) hesapları var. `New-Project` fonksiyonu tanımlı.
+
+### Testler
+1. **Kuruluş onay e-postası**
+   ```powershell
+   Send-Register @{ fullName='Kurulus Iki'; email='ADRESIN+kurulus2@gmail.com'; password='sifre1234'; city='İstanbul'; role='ORGANIZATION'; organizationName='Onay Derneği'; organizationDescription='Test' }
+   Send-Login @{ email='admin@imece.local'; password='ADMIN_SIFREN' }
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/O2/approve'
+   ```
+   - `O2`: listedeki Onay Derneği'nin `id`'si. Beklenen: önce hoş geldin e-postası, onaydan sonra
+     "Kuruluş hesabınız onaylandı" e-postası ("Onay Derneği" kuruluş hesabınız yönetici tarafından
+     onaylandı... Artık proje oluşturup yayınlayabilir...).
+2. **Kuruluş red e-postası (nedenli)**
+   ```powershell
+   Send-Register @{ fullName='Kurulus Uc'; email='ADRESIN+kurulus3@gmail.com'; password='sifre1234'; city='İstanbul'; role='ORGANIZATION'; organizationName='Red Derneği'; organizationDescription='Test' }
+   Send-Login @{ email='admin@imece.local'; password='ADMIN_SIFREN' }
+   Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/O3/reject' @{ reason='Belgeler eksik' }
+   ```
+   - Beklenen: "Kuruluş başvurunuz sonuçlandı" e-postası; içinde "onaylanmadı" ve
+     "Yöneticinin notu: Belgeler eksik".
+3. **İkinci karar e-posta göndermez**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/organizations/O3/approve'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu kuruluş için karar zaten verildi"}`, yeni e-posta yok.
+4. **Proje iptali: bekleyen ve onaylı gönüllüye e-posta**
+   ```powershell
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='İptal Testi'; quota=5 })
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PI/publish'
+   Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PI; motivation='Test' }
+   Send-Login @{ email='ADRESIN+gonullu2@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PI; motivation='Test' }
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/I2/approve'
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PI/cancel'
+   ```
+   - `PI`: projenin `id`'si. `I2`: ikinci başvurunun `id`'si. Başvuru ve onay e-postaları 12.2'deki
+     gibi gelir.
+   - Beklenen: iptal `STATUS 200`. İki "Proje iptal edildi: İptal Testi" e-postası, biri `+gonullu`
+     (bekleyen), biri `+gonullu2` (onaylı) adresine. İçinde "Deneme Derneği, 20.12.2026 tarihinde
+     başlayacak olan "İptal Testi" projesini iptal etti."
+   - Workbench: `SELECT u.email, n.type, n.status FROM imece.notification_logs n JOIN imece.users u ON u.id = n.user_id WHERE n.type = 'PROJECT_CANCELLED';`
+     iki satır, ikisi de `SENT`.
+5. **Tekrar iptal e-posta göndermez**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PI/cancel'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Proje zaten iptal edilmiş"}`, yeni e-posta yok.
+6. **Geri çekmiş ve reddedilmiş gönüllüye iptal e-postası gitmez**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='İptal Testi 2'; quota=5 })
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PJ/publish'
+   Send-Login @{ email='ADRESIN+gonullu@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PJ; motivation='Test' }
+   Send-Json Patch 'http://localhost:8080/api/volunteer/applications/J1/withdraw'
+   Send-Login @{ email='ADRESIN+gonullu2@gmail.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=PJ; motivation='Test' }
+   Send-Login @{ email='ADRESIN+kurulus@gmail.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/J2/reject'
+   Send-Json Patch 'http://localhost:8080/api/org/projects/PJ/cancel'
+   ```
+   - `PJ`: ikinci projenin `id`'si; `J1`, `J2`: başvuruların `id`'leri.
+   - Beklenen: iptal `STATUS 200`, ama "Proje iptal edildi: İptal Testi 2" e-postası **gelmez**.
+     Test 4'teki sorgu hâlâ iki satır döner.
+   - Temizlik (Workbench). Hesaplar 12.4 için kalıyor:
+     ```sql
+     DELETE a FROM imece.applications a JOIN imece.projects p ON p.id = a.project_id WHERE p.title IN ('İptal Testi', 'İptal Testi 2');
+     DELETE FROM imece.projects WHERE title IN ('İptal Testi', 'İptal Testi 2');
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
