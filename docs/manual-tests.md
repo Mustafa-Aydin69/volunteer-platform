@@ -3261,3 +3261,109 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
 - [ ] Test 3
 - [ ] Test 4
 - [ ] Test 5
+
+---
+
+## 14.2: Kullanıcıyı aktif/pasif yapma
+
+- Commit'ler (eskiden yeniye):
+  - `1fc87d6 feat(admin): add user enabled request`
+  - `af0b176 feat(admin): add account activation toggle to service`
+  - `584162f feat(admin): add account activation endpoint`
+  - `77bda72 feat(project): hide projects of deactivated organizations`
+  - `e8a2f5c feat(mail): skip emails to deactivated users`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 14.1 testleri yapılmış olmalı. P1 yayında, tarihi 2026-12-20. Brevo anahtarı tanımsız.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+$canToken = $global:token
+Send-Login @{ email='admin@imece.local'; password='ADMIN_SIFREN' }
+$adminToken = $global:token
+Send-Get 'http://localhost:8080/api/admin/users'
+```
+- Beklenen: başvuru `STATUS 201`; `id`'sini `AC` olarak not et. Kullanıcı listesinden şu `id`'leri not
+  et: `UC` (can@test.com), `UY` (yesiladim@test.com), `UA` (admin@imece.local).
+
+### Testler
+1. **Gönüllüyü pasife al**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/users/UC/enabled' @{ enabled=$false }
+   ```
+   - Beklenen: `STATUS 200`, `enabled` = `false`, `email` = `can@test.com`.
+2. **Pasif kullanıcının eski token'ı hemen geçersiz**
+   ```powershell
+   $global:token = $canToken
+   Send-Get 'http://localhost:8080/api/volunteer/applications'
+   ```
+   - Beklenen: `STATUS 401` (token'ın süresi dolmadı ama hesap pasif).
+3. **Pasif kullanıcı giriş yapamaz**
+   ```powershell
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Hesabınız pasif durumda"}`
+4. **Pasif kullanıcıya e-posta gitmez.** Kuruluş Can'in başvurusunu reddetsin:
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/applications/AC/reject'
+   ```
+   - Beklenen: `STATUS 200` (iş yine yapılır). IntelliJ **Run** panelinde
+     `E-mail not sent (recipient deactivated): type=APPLICATION_DECIDED, userId=UC` satırı.
+5. **Yeniden aktif etme**
+   ```powershell
+   $global:token = $adminToken
+   Send-Json Patch 'http://localhost:8080/api/admin/users/UC/enabled' @{ enabled=$true }
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   ```
+   - Beklenen: `STATUS 200`, `enabled` = `true`; giriş `STATUS 200` ve yeni token.
+6. **Admin hesabı değiştirilemez, hatalı istekler**
+   ```powershell
+   $global:token = $adminToken
+   Send-Json Patch 'http://localhost:8080/api/admin/users/UA/enabled' @{ enabled=$false }
+   Send-Json Patch 'http://localhost:8080/api/admin/users/999999/enabled' @{ enabled=$false }
+   Send-Json Patch 'http://localhost:8080/api/admin/users/UC/enabled' @{ aktif=$false }
+   ```
+   - Beklenen: sırayla `STATUS 409` `{"message":"Yönetici hesabı pasife alınamaz"}`, `STATUS 404`
+     `{"message":"Kullanıcı bulunamadı"}`, `STATUS 400`
+     `{"message":"enabled: Aktiflik durumu belirtilmelidir"}`.
+7. **Pasif kuruluşun projeleri gizlenir**
+   ```powershell
+   Send-Json Patch 'http://localhost:8080/api/admin/users/UY/enabled' @{ enabled=$false }
+   Send-Get 'http://localhost:8080/api/projects'
+   Send-Get 'http://localhost:8080/api/projects/P1'
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+   ```
+   - Beklenen: listede Yeşil Adım'ın projeleri yok; detay `STATUS 404` `{"message":"Proje bulunamadı"}`;
+     başvuru `STATUS 404` `{"message":"Proje bulunamadı"}`.
+   - Veriler silinmedi: Workbench'te `SELECT id, title, status FROM imece.projects WHERE id = P1;` satır
+     hâlâ `PUBLISHED`.
+   - Geri al:
+     ```powershell
+     $global:token = $adminToken
+     Send-Json Patch 'http://localhost:8080/api/admin/users/UY/enabled' @{ enabled=$true }
+     Send-Get 'http://localhost:8080/api/projects/P1'
+     ```
+     Beklenen: proje detayı yine `STATUS 200`.
+8. **Admin dışındakiler kullanamaz**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/admin/users/UC/enabled' @{ enabled=$false }
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+9. **Swagger**: `admin-user-controller` grubunda 2 endpoint (GET `/api/admin/users`, PATCH
+   `/api/admin/users/{id}/enabled`).
+   - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
