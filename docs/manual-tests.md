@@ -2345,3 +2345,106 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
 - [ ] Test 8
 - [ ] Test 9
 - [ ] Test 10
+
+---
+
+## 11.2: Gönüllü belgelerini görür, katılımcı listesinde belge kodu
+
+- Commit'ler (eskiden yeniye):
+  - `6af891e feat(certificate): add volunteer and project certificate lookups`
+  - `7fd62c3 feat(certificate): add volunteer certificate list to service`
+  - `fade770 feat(certificate): add volunteer certificate list endpoint`
+  - `e9473fc feat(hours): show certificate code in participant list`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 11.1 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) yayında, tarihleri 2026-12-20.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/applications/A2/approve'
+```
+- Beklenen: iki kez `STATUS 201`, iki kez `STATUS 200`. `A1` (Elif, P1), `A2` (Can, P1).
+- Workbench'te:
+  ```sql
+  UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = P1;
+  ```
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3 }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A2; workDate='2026-11-25'; hours=2 }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/hours/H2/approve'
+```
+- Beklenen: iki kez `STATUS 201`, iki kez `STATUS 200`. `H1` (Elif, 3 saat), `H2` (Can, 2 saat).
+- Projeyi bitir (Workbench):
+  ```sql
+  UPDATE imece.projects SET end_date = '2026-11-28' WHERE id = P1;
+  ```
+```powershell
+Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+```
+- Beklenen: `STATUS 201`. Kodu `K1` olarak not et. Can için henüz belge yok.
+
+### Testler
+1. **Katılımcı listesinde belge kodu**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/org/projects/P1/participants'
+   ```
+   - Beklenen: `STATUS 200`, Elif'te `certificateCode` = `K1`, Can'de `certificateCode` = `null`.
+     Saat toplamları 10.4'teki gibi (Elif `approvedHours` = `3.0`, Can `2.0`).
+2. **Gönüllü belgelerini görür**
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/certificates'
+   ```
+   - Beklenen: `STATUS 200`, 1 kayıt: `code` = `K1`, `totalHours` = `3.0`,
+     `url` = `http://localhost:8080/certificates/K1`, `projectTitle`, `organizationName`,
+     `projectStartDate`, `projectEndDate` (`2026-11-28`), `issuedAt` dolu.
+3. **Belgesi olmayan gönüllü**
+   ```powershell
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/certificates'
+   ```
+   - Beklenen: `STATUS 200`, `[]`.
+4. **İkinci belge, herkes sadece kendisininkini görür**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/applications/A2/certificate'
+   Send-Get 'http://localhost:8080/api/org/projects/P1/participants'
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/certificates'
+   ```
+   - Beklenen: belge `STATUS 201`, kodu `K2` olarak not et. Katılımcı listesinde Elif `K1`, Can
+     `K2`. Can'in listesinde sadece `K2` var (`totalHours` = `2.0`); Elif'in `K1`'i yok.
+5. **Kuruluş gönüllü belgelerini çekemez**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/certificates'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+6. **Swagger**: sayfayı yenile.
+   - Beklenen: yeni `volunteer-certificate-controller` grubunda 1 endpoint
+     (GET `/api/volunteer/certificates`). `org-participant-controller` yanıt şemasında
+     `certificateCode` alanı var.
+   - Temizlik (Workbench, bu sırayla):
+     ```sql
+     DELETE c FROM imece.certificates c JOIN imece.applications a ON a.id = c.application_id WHERE a.motivation = 'Test';
+     DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+     DELETE FROM imece.applications WHERE motivation = 'Test';
+     UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
