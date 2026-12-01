@@ -1,15 +1,18 @@
 package com.imece.service;
 
+import com.imece.dto.OrgDashboardResponse;
 import com.imece.dto.StatsResponse;
 import com.imece.dto.VolunteerDashboardResponse;
 import com.imece.entity.enums.ApplicationStatus;
 import com.imece.entity.enums.HourLogStatus;
 import com.imece.entity.enums.OrganizationStatus;
+import com.imece.entity.enums.ProjectStatus;
 import com.imece.entity.enums.Role;
 import com.imece.repository.ApplicationRepository;
 import com.imece.repository.CertificateRepository;
 import com.imece.repository.HourLogRepository;
 import com.imece.repository.OrganizationRepository;
+import com.imece.repository.ProjectRepository;
 import com.imece.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,17 +30,20 @@ public class DashboardService {
     private final HourLogRepository hourLogRepository;
     private final ApplicationRepository applicationRepository;
     private final CertificateRepository certificateRepository;
+    private final ProjectRepository projectRepository;
 
     public DashboardService(UserRepository userRepository,
                             OrganizationRepository organizationRepository,
                             HourLogRepository hourLogRepository,
                             ApplicationRepository applicationRepository,
-                            CertificateRepository certificateRepository) {
+                            CertificateRepository certificateRepository,
+                            ProjectRepository projectRepository) {
         this.userRepository = userRepository;
         this.organizationRepository = organizationRepository;
         this.hourLogRepository = hourLogRepository;
         this.applicationRepository = applicationRepository;
         this.certificateRepository = certificateRepository;
+        this.projectRepository = projectRepository;
     }
 
     @Transactional(readOnly = true)
@@ -57,6 +63,20 @@ public class DashboardService {
                 orZero(hourLogRepository.sumVolunteerHours(userId, HourLogStatus.APPROVED)),
                 orZero(hourLogRepository.sumVolunteerHours(userId, HourLogStatus.PENDING)),
                 certificateRepository.countByApplicationVolunteerId(userId));
+    }
+
+    // Ownership walks project.organization.user, so only the caller's projects are counted.
+    @Transactional(readOnly = true)
+    public OrgDashboardResponse organization(Long userId) {
+        return new OrgDashboardResponse(
+                projectRepository.countByOrganizationUserIdAndStatus(userId, ProjectStatus.DRAFT),
+                projectRepository.countByOrganizationUserIdAndStatus(userId, ProjectStatus.PUBLISHED),
+                projectRepository.countByOrganizationUserIdAndStatus(userId, ProjectStatus.CANCELLED),
+                applicationRepository.countByProjectOrganizationUserIdAndStatus(userId, ApplicationStatus.PENDING),
+                applicationRepository.countByProjectOrganizationUserIdAndStatus(userId, ApplicationStatus.APPROVED),
+                hourLogRepository.countByApplicationProjectOrganizationUserIdAndStatus(userId, HourLogStatus.PENDING),
+                orZero(hourLogRepository.sumOrganizationHours(userId, HourLogStatus.APPROVED)),
+                certificateRepository.countByApplicationProjectOrganizationUserId(userId));
     }
 
     // sum over no rows is null in SQL; the screens always show a number.
