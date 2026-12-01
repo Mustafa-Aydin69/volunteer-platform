@@ -1,5 +1,6 @@
 package com.imece.service;
 
+import com.imece.dto.AdminDashboardResponse;
 import com.imece.dto.OrgDashboardResponse;
 import com.imece.dto.StatsResponse;
 import com.imece.dto.VolunteerDashboardResponse;
@@ -77,6 +78,20 @@ public class DashboardService {
                 hourLogRepository.countByApplicationProjectOrganizationUserIdAndStatus(userId, HourLogStatus.PENDING),
                 orZero(hourLogRepository.sumOrganizationHours(userId, HourLogStatus.APPROVED)),
                 certificateRepository.countByApplicationProjectOrganizationUserId(userId));
+    }
+
+    // Platform-wide. Pending organizations whose account was deactivated are left out: the
+    // admin cannot act on them anyway.
+    @Transactional(readOnly = true)
+    public AdminDashboardResponse admin() {
+        return new AdminDashboardResponse(
+                userRepository.countByRoleAndEnabledTrue(Role.VOLUNTEER),
+                userRepository.countByRoleAndEnabledTrue(Role.ORGANIZATION),
+                organizationRepository.countByStatusAndUserEnabledTrue(OrganizationStatus.PENDING),
+                userRepository.countByEnabledFalse(),
+                projectRepository.countByStatus(ProjectStatus.PUBLISHED),
+                orZero(hourLogRepository.sumAllHours(HourLogStatus.APPROVED)),
+                certificateRepository.count());
     }
 
     // sum over no rows is null in SQL; the screens always show a number.
