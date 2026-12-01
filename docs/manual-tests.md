@@ -2206,3 +2206,142 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
 - [ ] Test 5
 - [ ] Test 6
 - [ ] Test 7
+
+---
+
+## 11.1: Kuruluş belge oluşturur
+
+- Commit'ler (eskiden yeniye):
+  - `4eb577b feat(certificate): add code lookup to certificate repository`
+  - `ad660a6 feat(hours): add pending check and status total per application`
+  - `b1817ea feat(certificate): add certificate code generator`
+  - `c88aa8d chore(config): add public base url for certificate links`
+  - `9940c6b feat(certificate): add certificate response`
+  - `8d22b3e feat(certificate): add certificate creation to service`
+  - `fe8efcf feat(certificate): add organization endpoint to issue certificates`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 10.4 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında, tarihleri
+  2026-12-20.
+- Not: Başvuru ve onay için proje bitmemiş olmalı, belge için bitmiş olmalı. Bu yüzden tarihler
+  Workbench'te iki kez değiştiriliyor.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/applications/A2/approve'
+```
+- Beklenen: üç kez `STATUS 201`, iki kez `STATUS 200`. `A1` (Elif, P1, onaylı), `A3` (Elif, P2,
+  bekliyor), `A2` (Can, P1, onaylı). Dikkat: ikinci başvuru `A3`, üçüncüsü `A2`.
+- Workbench'te:
+  ```sql
+  UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = P1;
+  ```
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3 }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=2 }
+Send-Login @{ email='can@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A2; workDate='2026-11-25'; hours=1 }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
+```
+- Beklenen: üç kez `STATUS 201`, iki kez `STATUS 200`. `H1` (Elif, 3 saat, onaylı), `H2` (Elif,
+  2 saat, bekliyor), `H3` (Can, 1 saat, reddedildi).
+
+### Testler
+1. **Proje bitmeden belge yok**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Proje bitmeden belge oluşturulamaz"}`
+   - Şimdi projeyi bitir (Workbench):
+     ```sql
+     UPDATE imece.projects SET end_date = '2026-11-28' WHERE id = P1;
+     ```
+2. **Bekleyen saat varken belge yok**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bekleyen saat kaydı varken belge oluşturulamaz"}`
+   - Sonra `H2`'yi onayla: `Send-Json Patch 'http://localhost:8080/api/org/hours/H2/approve'`
+     (`STATUS 200`; saat onayı proje bitince de yapılabilir).
+3. **Belge oluşur**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   ```
+   - Beklenen: `STATUS 201`.
+     - `code` `IMC-` ile başlıyor ve ardından 6 karakter var. Bu karakterlerde `0`, `O`, `1`, `I` yok.
+     - `totalHours` = `5.0` (3 + 2 onaylı saat).
+     - `url` = `http://localhost:8080/certificates/` + kod.
+     - `projectTitle`, `organizationName`, `volunteerName` ve `issuedAt` dolu.
+   - Kodu `K1` olarak not et. Workbench kontrolü:
+     `SELECT code, total_hours, issued_at FROM imece.certificates;` bir satır döner.
+4. **Aynı başvuruya ikinci belge**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Bu başvuru için belge zaten oluşturuldu"}`
+5. **Belgeden sonra saat girişi kapalı** (10.1 kuralı, gerçek belgeyle)
+   ```powershell
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-27'; hours=1 }
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Belge oluşturulduğu için saat girişi kapandı"}`
+6. **Onaylı saati olmayan gönüllü** (Can'in tek kaydı reddedildi)
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A2/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Onaylı saati olmayan gönüllüye belge oluşturulamaz"}`
+7. **Onaylı olmayan başvuru**
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A3/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"Sadece onaylı başvurulara belge oluşturulabilir"}`
+8. **İptal edilmiş proje**
+   ```sql
+   UPDATE imece.projects SET status = 'CANCELLED' WHERE id = P1;
+   ```
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A2/certificate'
+   ```
+   - Beklenen: `STATUS 409`, `{"message":"İptal edilmiş projeye belge oluşturulamaz"}`
+   - Geri al: `UPDATE imece.projects SET status = 'PUBLISHED' WHERE id = P1;`
+9. **Başka kuruluş ve gönüllü**
+   ```powershell
+   Send-Login @{ email='mavipati@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/applications/A2/certificate'
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   ```
+   - Beklenen: ilki `STATUS 404` `{"message":"Başvuru bulunamadı"}`, ikincisi `STATUS 403`
+     `{"message":"Bu işlem için yetkiniz yok"}`.
+10. **Swagger**: sayfayı yenile.
+    - Beklenen: yeni `org-certificate-controller` grubunda 1 endpoint
+      (POST `/api/org/applications/{id}/certificate`).
+    - Temizlik (Workbench, bu sırayla; belge ve saatler başvuruya bağlı olduğu için önce onlar):
+      ```sql
+      DELETE c FROM imece.certificates c JOIN imece.applications a ON a.id = c.application_id WHERE a.motivation = 'Test';
+      DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+      DELETE FROM imece.applications WHERE motivation = 'Test';
+      UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;
+      ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
+- [ ] Test 9
+- [ ] Test 10
