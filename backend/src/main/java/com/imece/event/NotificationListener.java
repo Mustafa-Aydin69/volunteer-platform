@@ -141,6 +141,19 @@ public class NotificationListener {
         }
     }
 
+    @Async
+    @TransactionalEventListener
+    public void onReminderDue(ReminderDueEvent event) {
+        notificationService.send(new Notification(
+                event.volunteerId(), event.volunteerEmail(), event.volunteerName(), NotificationType.REMINDER,
+                "Yarın görüşüyoruz: " + event.projectTitle(), "Projen yarın başlıyor",
+                List.of(event.organizationName() + " kuruluşunun " + quoted(event.projectTitle()) + " projesi yarın, "
+                                + event.projectStartDate().format(DATE) + " tarihinde başlıyor.",
+                        "Adres: " + event.projectAddress() + ", " + event.projectCity(),
+                        "Katılamayacaksan kuruluşa haber vermeyi unutma. Katkın için şimdiden teşekkürler!"),
+                null, null));
+    }
+
     private static String quoted(String text) {
         return "\"" + text + "\"";
     }
