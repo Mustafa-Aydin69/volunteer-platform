@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<!-- Rendered on the server by CertificatePageController. th:* attributes are replaced with real
+     values before the page leaves the server, so the browser receives plain HTML. -->
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|Katılım Belgesi ${certificate.code} - İmece|">Katılım Belgesi - İmece</title>
+    <style>
+        :root {
+            --ink: #1f2a24;
+            --muted: #5c6b62;
+            --accent: #2f7d4f;
+            --line: #d6e2da;
+            --paper: #ffffff;
+            --page: #eef3ef;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 32px 16px;
+            background: var(--page);
+            color: var(--ink);
+            font-family: Georgia, "Times New Roman", serif;
+        }
+        .certificate {
+            max-width: 820px;
+            margin: 0 auto;
+            padding: 48px 56px;
+            background: var(--paper);
+            border: 2px solid var(--accent);
+            outline: 6px solid var(--paper);
+            box-shadow: 0 0 0 7px var(--line);
+            text-align: center;
+        }
+        .brand {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 14px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            color: var(--accent);
+        }
+        h1 {
+            margin: 12px 0 32px;
+            font-size: 36px;
+            font-weight: normal;
+        }
+        .lead { color: var(--muted); margin: 0; }
+        .name {
+            margin: 12px 0 20px;
+            font-size: 32px;
+            border-bottom: 1px solid var(--line);
+            display: inline-block;
+            padding: 0 24px 8px;
+        }
+        .body { font-size: 18px; line-height: 1.6; margin: 0 auto; max-width: 600px; }
+        .hours { font-size: 22px; color: var(--accent); font-weight: bold; }
+        .footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 24px;
+            margin-top: 40px;
+            text-align: left;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .footer strong { color: var(--ink); }
+        .verify { text-align: center; }
+        .verify img { width: 140px; height: 140px; display: block; }
+        .code { font-family: "Courier New", monospace; font-size: 15px; color: var(--ink); }
+        .print {
+            display: block;
+            margin: 24px auto 0;
+            padding: 10px 20px;
+            border: 1px solid var(--accent);
+            background: var(--paper);
+            color: var(--accent);
+            font: 14px Arial, Helvetica, sans-serif;
+            cursor: pointer;
+        }
+        @media (max-width: 600px) {
+            .certificate { padding: 32px 20px; }
+            h1 { font-size: 28px; }
+            .name { font-size: 24px; }
+            .footer { flex-direction: column; align-items: center; text-align: center; }
+        }
+        /* Printing gives a clean sheet: no grey page, no button. */
+        @media print {
+            body { background: var(--paper); padding: 0; }
+            .certificate { box-shadow: none; }
+            .print { display: none; }
+        }
+    </style>
+</head>
+<body>
+<main class="certificate">
+    <div class="brand">İmece Gönüllülük Platformu</div>
+    <h1>Katılım Belgesi</h1>
+
+    <p class="lead">Bu belge,</p>
+    <div class="name" th:text="${certificate.volunteerName}">Ad Soyad</div>
+
+    <p class="body">
+        <strong th:text="${certificate.organizationName}">Kuruluş</strong> tarafından düzenlenen
+        <strong th:text="${certificate.projectTitle}">Proje</strong> projesine
+        <span th:text="${#temporals.format(certificate.projectStartDate, 'dd.MM.yyyy')}">01.01.2026</span> –
+        <span th:text="${#temporals.format(certificate.projectEndDate, 'dd.MM.yyyy')}">02.01.2026</span>
+        tarihleri arasında toplam
+        <span class="hours" th:text="|${#numbers.formatDecimal(certificate.totalHours, 1, 1, 'COMMA')} saat|">4,0 saat</span>
+        gönüllü olarak katıldığını belgeler.
+    </p>
+
+    <div class="footer">
+        <div>
+            <div>Belge tarihi</div>
+            <strong th:text="${#temporals.format(certificate.issuedAt, 'dd.MM.yyyy')}">01.01.2026</strong>
+            <div style="margin-top: 12px">Doğrulama kodu</div>
+            <div class="code" th:text="${certificate.code}">IMC-XXXXXX</div>
+        </div>
+        <div class="verify">
+            <img th:src="${qrCode}" th:alt="|Doğrulama adresi: ${certificate.url}|" alt="QR kod">
+            <div>Doğrulamak için okutun</div>
+        </div>
+    </div>
+</main>
+<button class="print" type="button" onclick="window.print()">Yazdır</button>
+</body>
+</html>
