@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CertificateRepository extends JpaRepository<Certificate, Long> {
 
@@ -19,6 +20,11 @@ public interface CertificateRepository extends JpaRepository<Certificate, Long> 
     @EntityGraph(attributePaths = {"application", "application.project",
             "application.project.organization", "application.volunteer"})
     List<Certificate> findAllByApplicationVolunteerIdOrderByIssuedAtDesc(Long volunteerId);
+
+    // The public verification page. Everything the page shows is loaded in one query.
+    @EntityGraph(attributePaths = {"application", "application.project",
+            "application.project.organization", "application.volunteer"})
+    Optional<Certificate> findByCode(String code);
 
     // Certificates of one project, for the participant list. Only the application id and the
     // code are read; the id of a lazy application is known without loading it.
