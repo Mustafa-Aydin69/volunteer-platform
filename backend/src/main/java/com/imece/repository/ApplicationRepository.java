@@ -20,6 +20,9 @@ public interface ApplicationRepository extends JpaRepository<Application, Long> 
     // Volunteer dashboard: the caller's own applications in one status.
     long countByVolunteerIdAndStatus(Long volunteerId, ApplicationStatus status);
 
+    // Organization dashboard: applications to the caller's projects in one status.
+    long countByProjectOrganizationUserIdAndStatus(Long userId, ApplicationStatus status);
+
     // Any status counts, withdrawn and rejected included: those rows still reference the
     // project, and the volunteer's history must not lose them.
     boolean existsByProjectId(Long projectId);
