@@ -2976,3 +2976,88 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
 - [ ] Test 2
 - [ ] Test 3
 - [ ] Test 4
+
+---
+
+## 13.2: Gönüllü özeti
+
+- Commit'ler (eskiden yeniye):
+  - `6d4beb1 feat(stats): add volunteer application count`
+  - `2e8306a feat(stats): add volunteer hour total`
+  - `14bbfc0 feat(stats): add volunteer certificate count`
+  - `4b1289e feat(stats): add volunteer dashboard response`
+  - `e2c1a3f feat(stats): add volunteer dashboard to service`
+  - `ba9dce7 feat(stats): add volunteer dashboard endpoint`
+- Durum: ⏳ Bekliyor
+- Ön koşul: 11.2 sonrası temizlik yapılmış olmalı (Elif ve Can'in başvurusu yok). P1 ve P2 yayında,
+  tarihleri 2026-12-20. **Brevo anahtarını tanımlamadan çalıştır**: `@test.com` adreslerine e-posta
+  gitmesin.
+
+### Hazırlık
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P1; motivation='Test' }
+Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P2; motivation='Test' }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
+```
+- `A1`: Elif'in P1 başvurusu (onaylanıyor). P2 başvurusu bekliyor.
+- Workbench: `UPDATE imece.projects SET start_date = '2026-11-20', end_date = '2026-12-20' WHERE id = P1;`
+```powershell
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-25'; hours=3 }
+Send-Json Post 'http://localhost:8080/api/volunteer/hours' @{ applicationId=A1; workDate='2026-11-26'; hours=2 }
+Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
+Send-Login @{ email='elif@test.com'; password='sifre1234' }
+```
+- `H1`: 3 saatlik kayıt (onaylı). 2 saatlik kayıt bekliyor.
+
+### Testler
+1. **Özet**
+   ```powershell
+   Send-Get 'http://localhost:8080/api/volunteer/dashboard'
+   ```
+   - Beklenen: `STATUS 200`, `pendingApplications` = 1, `approvedApplications` = 1,
+     `approvedHours` = `3.0`, `pendingHours` = `2.0`, `certificateCount` = 0.
+2. **Saat onayı ve belgeden sonra**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Json Patch 'http://localhost:8080/api/org/hours/H2/approve'
+   ```
+   - `H2`: 2 saatlik kaydın `id`'si.
+   - Workbench: `UPDATE imece.projects SET end_date = '2026-11-28' WHERE id = P1;`
+   ```powershell
+   Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
+   Send-Login @{ email='elif@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/dashboard'
+   ```
+   - Beklenen: belge `STATUS 201`. Özette `approvedHours` = `5.0`, `pendingHours` = `0`,
+     `certificateCount` = 1. Başvuru sayıları aynı.
+3. **Hiç kaydı olmayan gönüllü**
+   ```powershell
+   Send-Login @{ email='can@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/dashboard'
+   ```
+   - Beklenen: bütün sayılar 0; saatler `null` değil `0`. Elif'in sayıları Can'e görünmez.
+4. **Kuruluş göremez**
+   ```powershell
+   Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
+   Send-Get 'http://localhost:8080/api/volunteer/dashboard'
+   ```
+   - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
+5. **Swagger**: `volunteer-dashboard-controller` grubunda 1 endpoint (GET `/api/volunteer/dashboard`).
+   - Temizlik (Workbench, bu sırayla):
+     ```sql
+     DELETE c FROM imece.certificates c JOIN imece.applications a ON a.id = c.application_id WHERE a.motivation = 'Test';
+     DELETE h FROM imece.hour_logs h JOIN imece.applications a ON a.id = h.application_id WHERE a.motivation = 'Test';
+     DELETE FROM imece.applications WHERE motivation = 'Test';
+     UPDATE imece.projects SET start_date = '2026-12-20', end_date = '2026-12-20' WHERE id = P1;
+     ```
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
