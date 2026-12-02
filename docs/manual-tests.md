@@ -1261,7 +1261,7 @@ $global:token = ''
   - `2946b4e feat(application): add application response dto`
   - `a1509f5 feat(application): let volunteers apply to published projects`
   - `e89e213 feat(application): add volunteer apply endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 8.5 testleri yapılmış olmalı. P1 (Caddebostan, yayında, kontenjan 2), P2 (Fidan Dikimi,
   yayında), P3 (İptal Testi, iptal). `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 - Testlerdeki bütün motivasyonlar `Test`; böylece temizlik tek SQL satırıyla yapılır.
@@ -1354,16 +1354,16 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
     - Beklenen: `volunteer-application-controller` grubunda `POST /api/volunteer/applications`.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
 
 ---
 
