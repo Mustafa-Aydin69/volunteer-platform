@@ -1093,7 +1093,7 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
   - `5dd97b1 feat(application): add project application existence check`
   - `76145b2 feat(project): add project cancel and delete to service`
   - `13025fe feat(project): add project cancel and delete endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 8.3 testleri yapılmış olmalı. P1 (Caddebostan) yayında kalmalı; 8.5'te herkese açık
   listede kullanılacak, bu yüzden aşağıdaki testler yeni iki projeyle yapılır.
   `New-Project`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
@@ -1157,13 +1157,13 @@ Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='S
    - Beklenen: ikisi de `STATUS 404`, `{"message":"Proje bulunamadı"}`. P1 hâlâ yayında.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
