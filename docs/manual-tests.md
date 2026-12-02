@@ -1979,7 +1979,7 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
   - `03ba5d3 feat(hours): add organization-owned hour log lookups`
   - `5cf48ca feat(hours): add organization list, approve and reject to service`
   - `c9b13ed feat(hours): add organization hour log endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 10.2 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında.
 
 ### Hazırlık
@@ -2098,18 +2098,18 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
       ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
-- [ ] Test 11
-- [ ] Test 12
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
+- [x] Test 11
+- [x] Test 12
 
 ---
 
