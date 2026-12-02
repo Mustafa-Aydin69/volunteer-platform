@@ -2365,7 +2365,7 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
   - `7fd62c3 feat(certificate): add volunteer certificate list to service`
   - `fade770 feat(certificate): add volunteer certificate list endpoint`
   - `e9473fc feat(hours): show certificate code in participant list`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti (veri 11.1'den devralındı: Elif 5.0, Can 2.0 saat)
 - Ön koşul: 11.1 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) yayında, tarihleri 2026-12-20.
 
 ### Hazırlık
@@ -2452,12 +2452,12 @@ Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
