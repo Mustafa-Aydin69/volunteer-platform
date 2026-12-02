@@ -247,7 +247,7 @@ function Send-Get($url) {
   - `27f07de refactor(auth): extract user response builder`
   - `add2c3a feat(auth): add current user lookup to auth service`
   - `862b1d6 feat(auth): add current user endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Faz 3'teki `Send-Login` ve `Send-Get` fonksiyonları aynı PowerShell
   penceresinde tanımlı olmalı. Pencereyi kapattıysan Faz 3 "Hazırlık"ı tekrar yapıştır.
 
@@ -296,11 +296,11 @@ bu commit'ten sonra da aynı sonucu vermeli.
    - Geri al: `UPDATE imece.users SET enabled = 1 WHERE email = 'elif@test.com';`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
 
 ---
 
