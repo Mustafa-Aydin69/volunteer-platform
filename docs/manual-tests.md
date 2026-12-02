@@ -2471,7 +2471,7 @@ Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
   - `40b39ba feat(certificate): add public certificate page controller`
   - `f8ab461 feat(certificate): add certificate page template`
   - `87f13e8 feat(certificate): add certificate not found page`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti (test 3 telefonla QR okutma elle yapılmadı; test 6 için 5f1195f düzeltmesi gerekti)
 - Ön koşul: 11.2 testleri ve temizliği yapılmış olmalı. ZXing yeni bir bağımlılık. IntelliJ'de sağdaki
   **Maven** panelini aç ve üstteki dönen oklar simgesine (**Reload All Maven Projects**) tıkla.
   Sonra uygulamayı yeniden başlat.
@@ -2523,15 +2523,15 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
    - Temizlik: 11.2'nin temizlik satırlarını (dört satır) Workbench'te sırayla çalıştır.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
+- [x] Test 1
+- [x] Test 2
+- [ ] Test 3 (telefon kamerası, elle)
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
 
 ---
 
