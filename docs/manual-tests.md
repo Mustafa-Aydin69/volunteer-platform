@@ -144,7 +144,7 @@ Not: Testler veritabanına kayıt ekler. Testleri ikinci kez çalıştırırsan 
   - `319d897 feat(auth): add login request DTO`
   - `b77ea21 feat(auth): add login logic to auth service`
   - `e71ae28 feat(auth): add login endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Faz 2 testleri yapılmış olmalı (`elif@test.com` ve `yesiladim@test.com` hesapları var).
 
 ### Hazırlık
@@ -184,9 +184,9 @@ function Send-Get($url) {
    ```powershell
    Send-Get 'http://localhost:8080/api/admin/dashboard'
    ```
-   - Beklenen: `STATUS 404` (mesaj İngilizce olabilir: `No static resource ...`).
-     404 doğru sonuç: güvenlik katmanı token'ı kabul edip isteği geçirdi, sadece bu
-     adreste henüz bir controller yok. 401 veya 403 görürsen test başarısız.
+   - Beklenen: `STATUS 200` ve sayaçları içeren bir JSON (`volunteerCount`, `organizationCount`,
+     `pendingOrganizations` ...). 401 veya 403 görürsen test başarısız.
+     (Bu adres Faz 13'te eklendi; ondan önce 404 dönerdi.)
 3. **Gönüllü girişi, e-posta büyük harfle**
    ```powershell
    Send-Login @{ email='ELIF@TEST.COM'; password='sifre1234' }
@@ -223,20 +223,21 @@ function Send-Get($url) {
    Send-Login @{ email='elif@test.com'; password='sifre1234' }
    ```
    - Beklenen: `STATUS 403`, `{"message":"Hesabınız pasif durumda"}`
+     (PowerShell 5.1 mesajı boş gösterebilir; durum kodu 403 ise geçmiş sayılır.)
    - Bitince geri al: `UPDATE imece.users SET enabled = 1 WHERE email = 'elif@test.com';`
      (Workbench "safe update" uyarısı verirse: Edit > Preferences > SQL Editor >
      en alttaki **Safe Updates** kutusunu kaldır → OK → Query > Reconnect to Server.)
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
 
 ---
 
