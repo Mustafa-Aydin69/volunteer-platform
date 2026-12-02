@@ -1478,7 +1478,7 @@ Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P
   - `c7095be feat(application): add organization application query`
   - `a856612 feat(application): add organization application list to service`
   - `8f2c2ae feat(application): add organization application list endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti (test 8 isteğe bağlı, atlandı)
 - Ön koşul: 9.2 testleri ve temizliği yapılmış olmalı. P1 ve P2 Yeşil Adım Derneği'nin, yayında.
   `elif@test.com` ve `can@test.com` gönüllü hesapları var.
 
@@ -1553,15 +1553,15 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
    - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 - [ ] Test 8
-- [ ] Test 9
+- [x] Test 9
 
 ---
 
