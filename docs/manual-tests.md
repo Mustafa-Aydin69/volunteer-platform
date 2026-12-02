@@ -835,7 +835,7 @@ Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
   - `a0e954b feat(project): add project response dto`
   - `d487cec feat(project): add project creation service`
   - `f060778 feat(project): add organization project creation endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 7.2 ve 7.3 testleri yapılmış olmalı (Yeşil Adım onaylı, Mavi Pati reddedilmiş).
   `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 
@@ -909,15 +909,15 @@ function New-Project($changes) {
    - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
 
 ---
 
