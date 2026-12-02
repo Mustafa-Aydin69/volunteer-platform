@@ -557,7 +557,7 @@ Send-Get 'http://localhost:8080/api/categories'
   - `a65b5f5 feat(project): add project repository with category usage check`
   - `4442d5d feat(category): add category deletion to service`
   - `ca22015 feat(category): add admin category deletion endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 6.3 testleri yapılmış olmalı ("Spor ve Sağlık" kategorisi var). Faz 2'deki
   `yesiladim@test.com` kuruluşu kayıtlı olmalı. `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 
@@ -617,12 +617,12 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
    - Beklenen: başlangıçtaki 8 kategori; "Afet" duruyor, "Spor ve Sağlık" yok.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
