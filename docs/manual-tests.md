@@ -928,7 +928,7 @@ function New-Project($changes) {
   - `35b793d feat(project): add owner-scoped project queries`
   - `c3ed2b8 feat(project): add organization project listing to service`
   - `8b9882a feat(project): add organization project list and detail endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 8.1 testleri yapılmış olmalı (Yeşil Adım'ın 1 projesi var). `New-Project`,
   `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 - Not: Bu fazda ilk elle yazılmış sorgu (`@Query`) var. Spring uygulama açılırken bu sorguyu
@@ -991,12 +991,12 @@ Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='F
    - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
