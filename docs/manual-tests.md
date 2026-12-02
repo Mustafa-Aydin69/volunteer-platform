@@ -2121,7 +2121,7 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
   - `506c3e2 feat(hours): add participant response`
   - `cc7c7f4 feat(hours): add project participants with hour totals to service`
   - `2b1654b feat(hours): add project participants endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 10.3 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında.
 
 ### Hazırlık
@@ -2209,13 +2209,13 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
