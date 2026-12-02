@@ -357,7 +357,7 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
   - `9a88cb1 feat(category): add category response dto`
   - `7188dfc feat(category): add category listing service`
   - `d5d0434 feat(category): add public category list endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Faz 3'teki `Send-Get` fonksiyonu aynı PowerShell penceresinde tanımlı olmalı.
 
 ### Testler
@@ -382,9 +382,9 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
      **Try it out** → **Execute** → `Code 200` ve aynı 8 kategori.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
 
 ---
 
