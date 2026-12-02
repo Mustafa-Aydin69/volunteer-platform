@@ -6,6 +6,7 @@ import com.imece.entity.Category;
 import com.imece.exception.ApiException;
 import com.imece.repository.CategoryRepository;
 import com.imece.repository.ProjectRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,7 +38,12 @@ public class CategoryService {
         if (categoryRepository.existsByNameIgnoreCase(name)) {
             throw new ApiException(HttpStatus.CONFLICT, "Bu kategori zaten mevcut");
         }
-        return CategoryResponse.from(categoryRepository.save(new Category(name)));
+        try {
+            // Flushed right away so a unique-index violation surfaces here, not at commit.
+            return CategoryResponse.from(categoryRepository.saveAndFlush(new Category(name)));
+        } catch (DataIntegrityViolationException e) {
+            throw duplicateName();
+        }
     }
 
     @Transactional
@@ -48,9 +54,16 @@ public class CategoryService {
         if (categoryRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
             throw new ApiException(HttpStatus.CONFLICT, "Bu kategori zaten mevcut");
         }
-        // No save() needed: the entity is managed inside this transaction, so Hibernate
-        // writes the change on commit. Projects follow automatically, they reference the id.
+        // No save() needed: the entity is managed inside this transaction. Projects follow
+        // automatically, they reference the id. The flush makes the database check the
+        // unique index now, because the pre-check above can miss names that differ only in
+        // Turkish i/İ casing, and two admins can also rename at the same moment.
         category.setName(name);
+        try {
+            categoryRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw duplicateName();
+        }
         return CategoryResponse.from(category);
     }
 
@@ -66,5 +79,9 @@ public class CategoryService {
                     "Bu kategori projelerde kullanıldığı için silinemez");
         }
         categoryRepository.deleteById(id);
+    }
+
+    private ApiException duplicateName() {
+        return new ApiException(HttpStatus.CONFLICT, "Bu kategori zaten mevcut");
     }
 }

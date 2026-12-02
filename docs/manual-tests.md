@@ -32,7 +32,7 @@ Kurallar:
 ## 4b – Faz 1: Türkçe hata mesajları
 
 - Commit: `5cfd6f0 chore(api): translate error messages to Turkish`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 
 ### Testler
 1. Yeşil ▶ ile `ImeceApplication-local`'ı çalıştır.
@@ -42,8 +42,8 @@ Kurallar:
    - Türkçe karakterler düzgün olmalı (`GiriÅŸ` gibi bozuk görünmemeli).
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
+- [x] Test 1
+- [x] Test 2
 
 ---
 
@@ -56,7 +56,7 @@ Kurallar:
   - `d50f43f feat(auth): add register request DTO with validation`
   - `3d5743a feat(auth): add registration logic to auth service`
   - `b905781 feat(auth): add register endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 
 ### Hazırlık
 1. Uygulama çalışıyor olsun (Faz 1, Test 1).
@@ -92,12 +92,17 @@ Not: Testler veritabanına kayıt ekler. Testleri ikinci kez çalıştırırsan 
    Send-Register @{ fullName='Ahmet Kaya'; email='yesiladim@test.com'; password='sifre1234'; city='İstanbul'; role='ORGANIZATION'; organizationName='Yeşil Adım Derneği'; organizationDescription='Çevre gönüllüleri' }
    ```
    - Beklenen: `STATUS 201`, `user.organizationStatus` = `PENDING`.
-3. **Aynı e-posta (büyük harf ve boşlukla)**
+3. **Aynı e-posta (büyük harfle)**
    ```powershell
-   Send-Register @{ fullName='Elif Y'; email='  ELIF@test.com '; password='sifre1234'; city='İzmir'; role='VOLUNTEER' }
+   Send-Register @{ fullName='Elif Y'; email='ELIF@Test.com'; password='sifre1234'; city='İzmir'; role='VOLUNTEER' }
    ```
    - Beklenen: `STATUS 409`, `{"message":"Bu e-posta zaten kayıtlı"}`
-     (e-posta küçük harfe çevrilip boşlukları silindiği için aynı hesap sayılır).
+     (e-posta küçük harfe çevrildiği için aynı hesap sayılır).
+   - Not: Baş ya da sonda boşluk olan e-posta (`' elif@test.com '`) servise ulaşmadan
+     `400 email: E-posta geçerli değil` ile reddedilir; format doğrulaması boşluk
+     temizlemeden önce çalışır.
+   - Not: Windows PowerShell 5.1 hata gövdesini bazen boş gösterir. Durum kodu doğruysa
+     test geçmiş sayılır.
 4. **Admin olarak kayıt denemesi**
    ```powershell
    Send-Register @{ fullName='Kötü Niyet'; email='hacker@test.com'; password='sifre1234'; city='Ankara'; role='ADMIN' }
@@ -123,13 +128,13 @@ Not: Testler veritabanına kayıt ekler. Testleri ikinci kez çalıştırırsan 
      İkinci sorguda `Yeşil Adım Derneği` satırı, `status` = `PENDING`.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
@@ -139,7 +144,7 @@ Not: Testler veritabanına kayıt ekler. Testleri ikinci kez çalıştırırsan 
   - `319d897 feat(auth): add login request DTO`
   - `b77ea21 feat(auth): add login logic to auth service`
   - `e71ae28 feat(auth): add login endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Faz 2 testleri yapılmış olmalı (`elif@test.com` ve `yesiladim@test.com` hesapları var).
 
 ### Hazırlık
@@ -179,9 +184,9 @@ function Send-Get($url) {
    ```powershell
    Send-Get 'http://localhost:8080/api/admin/dashboard'
    ```
-   - Beklenen: `STATUS 404` (mesaj İngilizce olabilir: `No static resource ...`).
-     404 doğru sonuç: güvenlik katmanı token'ı kabul edip isteği geçirdi, sadece bu
-     adreste henüz bir controller yok. 401 veya 403 görürsen test başarısız.
+   - Beklenen: `STATUS 200` ve sayaçları içeren bir JSON (`volunteerCount`, `organizationCount`,
+     `pendingOrganizations` ...). 401 veya 403 görürsen test başarısız.
+     (Bu adres Faz 13'te eklendi; ondan önce 404 dönerdi.)
 3. **Gönüllü girişi, e-posta büyük harfle**
    ```powershell
    Send-Login @{ email='ELIF@TEST.COM'; password='sifre1234' }
@@ -218,20 +223,21 @@ function Send-Get($url) {
    Send-Login @{ email='elif@test.com'; password='sifre1234' }
    ```
    - Beklenen: `STATUS 403`, `{"message":"Hesabınız pasif durumda"}`
+     (PowerShell 5.1 mesajı boş gösterebilir; durum kodu 403 ise geçmiş sayılır.)
    - Bitince geri al: `UPDATE imece.users SET enabled = 1 WHERE email = 'elif@test.com';`
      (Workbench "safe update" uyarısı verirse: Edit > Preferences > SQL Editor >
      en alttaki **Safe Updates** kutusunu kaldır → OK → Query > Reconnect to Server.)
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
 
 ---
 
@@ -241,7 +247,7 @@ function Send-Get($url) {
   - `27f07de refactor(auth): extract user response builder`
   - `add2c3a feat(auth): add current user lookup to auth service`
   - `862b1d6 feat(auth): add current user endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Faz 3'teki `Send-Login` ve `Send-Get` fonksiyonları aynı PowerShell
   penceresinde tanımlı olmalı. Pencereyi kapattıysan Faz 3 "Hazırlık"ı tekrar yapıştır.
 
@@ -290,11 +296,11 @@ bu commit'ten sonra da aynı sonucu vermeli.
    - Geri al: `UPDATE imece.users SET enabled = 1 WHERE email = 'elif@test.com';`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
 
 ---
 
@@ -305,7 +311,7 @@ bu commit'ten sonra da aynı sonucu vermeli.
   - `bfad16e feat(api): configure OpenAPI info and JWT authorization`
   - `7424bfd feat(security): allow anonymous access to Swagger UI`
   - `783b519 feat(api): make Swagger UI switchable by environment variable`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: `pom.xml` değişti. "0. İlk kurulum" 2. adımdaki **Load Maven Changes**'i
   bu commit'ten sonra tekrar yap (springdoc indirilecek).
 
@@ -335,12 +341,12 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
      **Apply** → **OK**, uygulamayı yeniden başlat; sayfa tekrar açılmalı.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
@@ -351,7 +357,7 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
   - `9a88cb1 feat(category): add category response dto`
   - `7188dfc feat(category): add category listing service`
   - `d5d0434 feat(category): add public category list endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Faz 3'teki `Send-Get` fonksiyonu aynı PowerShell penceresinde tanımlı olmalı.
 
 ### Testler
@@ -376,9 +382,9 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
      **Try it out** → **Execute** → `Code 200` ve aynı 8 kategori.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
 
 ---
 
@@ -389,7 +395,7 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
   - `535a2a2 feat(category): add duplicate name check`
   - `d2e8bc6 feat(category): add category creation to service`
   - `99be00f feat(category): add admin category creation endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Faz 3'teki `Send-Login` aynı PowerShell penceresinde tanımlı olmalı.
 
 ### Hazırlık
@@ -460,13 +466,13 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
    - Beklenen: 9 kategori, "Spor" "Sosyal Yardım"dan sonra. "Deneme" listede **yok**.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
@@ -477,7 +483,10 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
   - `d5e88ec feat(category): add category rename to service`
   - `c19dfd8 feat(category): add admin category rename endpoint`
   - `049dc27 fix(api): return 400 for path values of the wrong type`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+  - Not: Test 3 ilk koşuda 500 verdi (adında `i` olan kategoriler, ön kontrol veritabanı
+    benzersizlik kuralını kaçırıyordu). `62a6056 fix(category): return 409 when the database
+    rejects a duplicate name` ile düzeltildi, uygulama yeniden başlatılıp 7/7 geçti.
 - Ön koşul: 6.2 testleri yapılmış olmalı ("Spor" kategorisi var). `Send-Login`, `Send-Get`
   ve `Send-Json` aynı PowerShell penceresinde tanımlı olmalı.
 
@@ -532,13 +541,13 @@ Send-Get 'http://localhost:8080/api/categories'
      IntelliJ konsolunda `Unexpected error` logu **çıkmamalı**.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
@@ -548,7 +557,7 @@ Send-Get 'http://localhost:8080/api/categories'
   - `a65b5f5 feat(project): add project repository with category usage check`
   - `4442d5d feat(category): add category deletion to service`
   - `ca22015 feat(category): add admin category deletion endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 6.3 testleri yapılmış olmalı ("Spor ve Sağlık" kategorisi var). Faz 2'deki
   `yesiladim@test.com` kuruluşu kayıtlı olmalı. `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 
@@ -608,12 +617,12 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
    - Beklenen: başlangıçtaki 8 kategori; "Afet" duruyor, "Spor ve Sağlık" yok.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
@@ -624,7 +633,7 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
   - `41de332 feat(organization): add organization response dto`
   - `1cc62c6 feat(organization): add organization listing service`
   - `4dde6e8 feat(organization): add admin organization list endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Faz 2'deki `Send-Register`, Faz 3'teki `Send-Login`/`Send-Get` aynı PowerShell
   penceresinde tanımlı olmalı.
 
@@ -676,12 +685,12 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
    - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
@@ -690,7 +699,7 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
 - Commit'ler (eskiden yeniye):
   - `392000e feat(organization): add organization approval to service`
   - `9b41f32 feat(organization): add admin organization approval endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 7.1 testleri yapılmış olmalı. `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 
 ### Hazırlık
@@ -737,12 +746,12 @@ Send-Get 'http://localhost:8080/api/admin/organizations'
    - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}` (hâlâ STK token'ı).
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
@@ -753,7 +762,7 @@ Send-Get 'http://localhost:8080/api/admin/organizations'
   - `3526374 feat(organization): add organization rejection to service`
   - `5173958 feat(organization): add admin organization rejection endpoint`
   - `f009db7 feat(auth): include organization rejection reason in user response`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 7.2 testleri yapılmış olmalı. `Send-Register`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 
 ### Hazırlık
@@ -808,13 +817,13 @@ Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
    - Beklenen (ikinci komut): `organizationStatus` = `null`, `rejectionReason` = `null`.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
@@ -826,7 +835,7 @@ Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
   - `a0e954b feat(project): add project response dto`
   - `d487cec feat(project): add project creation service`
   - `f060778 feat(project): add organization project creation endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 7.2 ve 7.3 testleri yapılmış olmalı (Yeşil Adım onaylı, Mavi Pati reddedilmiş).
   `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 
@@ -900,15 +909,15 @@ function New-Project($changes) {
    - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
 
 ---
 
@@ -919,7 +928,7 @@ function New-Project($changes) {
   - `35b793d feat(project): add owner-scoped project queries`
   - `c3ed2b8 feat(project): add organization project listing to service`
   - `8b9882a feat(project): add organization project list and detail endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 8.1 testleri yapılmış olmalı (Yeşil Adım'ın 1 projesi var). `New-Project`,
   `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 - Not: Bu fazda ilk elle yazılmış sorgu (`@Query`) var. Spring uygulama açılırken bu sorguyu
@@ -982,12 +991,12 @@ Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='F
    - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
@@ -996,7 +1005,7 @@ Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='F
 - Commit'ler (eskiden yeniye):
   - `6e432cb feat(project): add project update and publish to service`
   - `6ea004f feat(project): add project update and publish endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 8.2 testleri yapılmış olmalı. `P1` = Caddebostan, `P2` = Fidan Dikimi id'leri.
   `New-Project`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 
@@ -1067,14 +1076,14 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
    - Beklenen: ikisi de `STATUS 404`, `{"message":"Proje bulunamadı"}`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
 
 ---
 
@@ -1084,7 +1093,7 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
   - `5dd97b1 feat(application): add project application existence check`
   - `76145b2 feat(project): add project cancel and delete to service`
   - `13025fe feat(project): add project cancel and delete endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 8.3 testleri yapılmış olmalı. P1 (Caddebostan) yayında kalmalı; 8.5'te herkese açık
   listede kullanılacak, bu yüzden aşağıdaki testler yeni iki projeyle yapılır.
   `New-Project`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
@@ -1148,13 +1157,13 @@ Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='S
    - Beklenen: ikisi de `STATUS 404`, `{"message":"Proje bulunamadı"}`. P1 hâlâ yayında.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
@@ -1164,7 +1173,7 @@ Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='S
   - `4449a34 feat(project): add public project search queries`
   - `147630c feat(project): add public project list and detail to service`
   - `6b5505e feat(project): add public project list and detail endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 8.4 testleri yapılmış olmalı. P1 (Caddebostan, İstanbul, yayında), P2 (Fidan Dikimi,
   Ankara, taslak), P3 (İptal Testi, iptal). İkisi de "Çevre" kategorisinde.
 
@@ -1198,9 +1207,10 @@ $global:token = ''
 4. **Başlıkta arama (büyük/küçük harf duyarsız)**
    ```powershell
    Send-Get 'http://localhost:8080/api/projects?q=caddebostan'
-   Send-Get 'http://localhost:8080/api/projects?q=FIDAN'
+   Send-Get 'http://localhost:8080/api/projects?q=FİDAN'
    ```
    - Beklenen: ilki sadece P1, ikincisi sadece P2.
+     Not: Tablolar `utf8mb4_turkish_ci` olduğu için büyük `I` harfi `ı` ile eşleşir, `i` ile değil; Türkçe klavyedeki büyük harf `İ` yazılır. `q=FIDAN` (noktasız `I`) Fidan'ı bulmaz, bu beklenen davranıştır.
 5. **Boş filtre yok sayılır**
    ```powershell
    Send-Get 'http://localhost:8080/api/projects?q=&city='
@@ -1231,15 +1241,15 @@ $global:token = ''
    - Beklenen: `project-controller` (2 GET) ve `org-project-controller` (7 endpoint) grupları.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
 
 ---
 
@@ -1251,7 +1261,7 @@ $global:token = ''
   - `2946b4e feat(application): add application response dto`
   - `a1509f5 feat(application): let volunteers apply to published projects`
   - `e89e213 feat(application): add volunteer apply endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 8.5 testleri yapılmış olmalı. P1 (Caddebostan, yayında, kontenjan 2), P2 (Fidan Dikimi,
   yayında), P3 (İptal Testi, iptal). `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 - Testlerdeki bütün motivasyonlar `Test`; böylece temizlik tek SQL satırıyla yapılır.
@@ -1344,16 +1354,16 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
     - Beklenen: `volunteer-application-controller` grubunda `POST /api/volunteer/applications`.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
 
 ---
 
@@ -1363,7 +1373,7 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
   - `aab12b4 feat(application): add volunteer application queries`
   - `2a1888d feat(application): add volunteer list and withdraw to service`
   - `71a0b9c feat(application): add volunteer list and withdraw endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 9.1 testleri yapılmış ve temizliği yapılmış olmalı (`motivation = 'Test'` satırı yok).
   P1 ve P2 yayında, başlangıç tarihleri ileride (2026-12-20).
 
@@ -1449,16 +1459,16 @@ Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P
     - Beklenen: `volunteer-application-controller` grubunda 3 endpoint (POST, GET, PATCH withdraw).
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
 
 ---
 
@@ -1468,7 +1478,7 @@ Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P
   - `c7095be feat(application): add organization application query`
   - `a856612 feat(application): add organization application list to service`
   - `8f2c2ae feat(application): add organization application list endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti (test 8 isteğe bağlı, atlandı)
 - Ön koşul: 9.2 testleri ve temizliği yapılmış olmalı. P1 ve P2 Yeşil Adım Derneği'nin, yayında.
   `elif@test.com` ve `can@test.com` gönüllü hesapları var.
 
@@ -1543,15 +1553,15 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
    - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 - [ ] Test 8
-- [ ] Test 9
+- [x] Test 9
 
 ---
 
@@ -1562,7 +1572,7 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
   - `9860345 feat(project): add locked project lookup for quota checks`
   - `1ff7bd5 feat(application): add approve and reject to service`
   - `6bbc713 feat(application): add approve and reject endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 9.3 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında, tarihleri
   2026-12-20. `elif@test.com` ve `can@test.com` var.
 
@@ -1676,18 +1686,18 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
     - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
-- [ ] Test 11
-- [ ] Test 12
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
+- [x] Test 11
+- [x] Test 12
 
 ---
 
@@ -1700,7 +1710,7 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
   - `254889a feat(hours): add hour log response`
   - `e46365f feat(hours): add hour log creation to service`
   - `f37ad6b feat(hours): add volunteer endpoint to log hours`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 9.4 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında, tarihleri
   2026-12-20. `elif@test.com`, `can@test.com` ve `yesiladim@test.com` var.
 
@@ -1822,19 +1832,19 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
       ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
-- [ ] Test 11
-- [ ] Test 12
-- [ ] Test 13
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
+- [x] Test 11
+- [x] Test 12
+- [x] Test 13
 
 ---
 
@@ -1844,7 +1854,7 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
   - `80c37f1 feat(hours): add volunteer-owned hour log lookups`
   - `05093fe feat(hours): add list, update and delete to service`
   - `0c1ac10 feat(hours): add volunteer list, update and delete endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 10.1 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) yayında.
 
 ### Hazırlık
@@ -1950,16 +1960,16 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
       ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
 
 ---
 
@@ -1969,7 +1979,7 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
   - `03ba5d3 feat(hours): add organization-owned hour log lookups`
   - `5cf48ca feat(hours): add organization list, approve and reject to service`
   - `c9b13ed feat(hours): add organization hour log endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 10.2 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında.
 
 ### Hazırlık
@@ -2088,18 +2098,18 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
       ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
-- [ ] Test 11
-- [ ] Test 12
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
+- [x] Test 11
+- [x] Test 12
 
 ---
 
@@ -2111,7 +2121,7 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
   - `506c3e2 feat(hours): add participant response`
   - `cc7c7f4 feat(hours): add project participants with hour totals to service`
   - `2b1654b feat(hours): add project participants endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 10.3 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında.
 
 ### Hazırlık
@@ -2199,13 +2209,13 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
@@ -2219,7 +2229,7 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
   - `9940c6b feat(certificate): add certificate response`
   - `8d22b3e feat(certificate): add certificate creation to service`
   - `fe8efcf feat(certificate): add organization endpoint to issue certificates`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 10.4 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında, tarihleri
   2026-12-20.
 - Not: Başvuru ve onay için proje bitmemiş olmalı, belge için bitmiş olmalı. Bu yüzden tarihler
@@ -2335,16 +2345,16 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
       ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
 
 ---
 
@@ -2355,7 +2365,7 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
   - `7fd62c3 feat(certificate): add volunteer certificate list to service`
   - `fade770 feat(certificate): add volunteer certificate list endpoint`
   - `e9473fc feat(hours): show certificate code in participant list`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti (veri 11.1'den devralındı: Elif 5.0, Can 2.0 saat)
 - Ön koşul: 11.1 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) yayında, tarihleri 2026-12-20.
 
 ### Hazırlık
@@ -2442,12 +2452,12 @@ Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
@@ -2461,7 +2471,7 @@ Send-Json Post 'http://localhost:8080/api/org/applications/A1/certificate'
   - `40b39ba feat(certificate): add public certificate page controller`
   - `f8ab461 feat(certificate): add certificate page template`
   - `87f13e8 feat(certificate): add certificate not found page`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti (test 3 telefonla QR okutma elle yapılmadı; test 6 için 5f1195f düzeltmesi gerekti)
 - Ön koşul: 11.2 testleri ve temizliği yapılmış olmalı. ZXing yeni bir bağımlılık. IntelliJ'de sağdaki
   **Maven** panelini aç ve üstteki dönen oklar simgesine (**Reload All Maven Projects**) tıkla.
   Sonra uygulamayı yeniden başlat.
@@ -2513,15 +2523,15 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
    - Temizlik: 11.2'nin temizlik satırlarını (dört satır) Workbench'te sırayla çalıştır.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
+- [x] Test 1
+- [x] Test 2
+- [ ] Test 3 (telefon kamerası, elle)
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
 
 ---
 
@@ -2929,7 +2939,7 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
   - `fc4387c feat(stats): add public stats response`
   - `338da73 feat(stats): add dashboard service with public stats`
   - `dce1cf4 feat(stats): add public stats endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Uygulama çalışıyor. Sayılar veritabanındaki duruma bağlı olduğu için beklenen değerler
   Workbench sorgularıyla hesaplanıyor.
 
@@ -2972,10 +2982,10 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
    - Temizlik: `DELETE FROM imece.users WHERE email = 'sayim@test.com';`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
 
 ---
 
