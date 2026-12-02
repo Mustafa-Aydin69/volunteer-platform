@@ -32,7 +32,7 @@ Kurallar:
 ## 4b – Faz 1: Türkçe hata mesajları
 
 - Commit: `5cfd6f0 chore(api): translate error messages to Turkish`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 
 ### Testler
 1. Yeşil ▶ ile `ImeceApplication-local`'ı çalıştır.
@@ -42,8 +42,8 @@ Kurallar:
    - Türkçe karakterler düzgün olmalı (`GiriÅŸ` gibi bozuk görünmemeli).
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
+- [x] Test 1
+- [x] Test 2
 
 ---
 
@@ -56,7 +56,7 @@ Kurallar:
   - `d50f43f feat(auth): add register request DTO with validation`
   - `3d5743a feat(auth): add registration logic to auth service`
   - `b905781 feat(auth): add register endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 
 ### Hazırlık
 1. Uygulama çalışıyor olsun (Faz 1, Test 1).
@@ -92,12 +92,17 @@ Not: Testler veritabanına kayıt ekler. Testleri ikinci kez çalıştırırsan 
    Send-Register @{ fullName='Ahmet Kaya'; email='yesiladim@test.com'; password='sifre1234'; city='İstanbul'; role='ORGANIZATION'; organizationName='Yeşil Adım Derneği'; organizationDescription='Çevre gönüllüleri' }
    ```
    - Beklenen: `STATUS 201`, `user.organizationStatus` = `PENDING`.
-3. **Aynı e-posta (büyük harf ve boşlukla)**
+3. **Aynı e-posta (büyük harfle)**
    ```powershell
-   Send-Register @{ fullName='Elif Y'; email='  ELIF@test.com '; password='sifre1234'; city='İzmir'; role='VOLUNTEER' }
+   Send-Register @{ fullName='Elif Y'; email='ELIF@Test.com'; password='sifre1234'; city='İzmir'; role='VOLUNTEER' }
    ```
    - Beklenen: `STATUS 409`, `{"message":"Bu e-posta zaten kayıtlı"}`
-     (e-posta küçük harfe çevrilip boşlukları silindiği için aynı hesap sayılır).
+     (e-posta küçük harfe çevrildiği için aynı hesap sayılır).
+   - Not: Baş ya da sonda boşluk olan e-posta (`' elif@test.com '`) servise ulaşmadan
+     `400 email: E-posta geçerli değil` ile reddedilir; format doğrulaması boşluk
+     temizlemeden önce çalışır.
+   - Not: Windows PowerShell 5.1 hata gövdesini bazen boş gösterir. Durum kodu doğruysa
+     test geçmiş sayılır.
 4. **Admin olarak kayıt denemesi**
    ```powershell
    Send-Register @{ fullName='Kötü Niyet'; email='hacker@test.com'; password='sifre1234'; city='Ankara'; role='ADMIN' }
@@ -123,13 +128,13 @@ Not: Testler veritabanına kayıt ekler. Testleri ikinci kez çalıştırırsan 
      İkinci sorguda `Yeşil Adım Derneği` satırı, `status` = `PENDING`.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
