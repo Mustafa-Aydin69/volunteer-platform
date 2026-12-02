@@ -1572,7 +1572,7 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
   - `9860345 feat(project): add locked project lookup for quota checks`
   - `1ff7bd5 feat(application): add approve and reject to service`
   - `6bbc713 feat(application): add approve and reject endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 9.3 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında, tarihleri
   2026-12-20. `elif@test.com` ve `can@test.com` var.
 
@@ -1686,18 +1686,18 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
     - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
-- [ ] Test 11
-- [ ] Test 12
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
+- [x] Test 11
+- [x] Test 12
 
 ---
 
