@@ -23,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -88,9 +89,11 @@ public class CertificateService {
 
     // For the public page. Optional instead of an ApiException: the page answers a missing
     // code with an HTML "not found" view, not with the API's JSON error body.
+    // Codes are always generated in upper case. Upper-casing the input with Locale.ROOT makes
+    // "imc-..." work even where the column collation keeps "i" and "I" apart (Turkish).
     @Transactional(readOnly = true)
     public Optional<CertificateResponse> findByCode(String code) {
-        return certificateRepository.findByCode(code)
+        return certificateRepository.findByCode(code.trim().toUpperCase(Locale.ROOT))
                 .map(certificate -> CertificateResponse.from(certificate, publicBaseUrl));
     }
 
