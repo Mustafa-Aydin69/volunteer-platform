@@ -2229,7 +2229,7 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
   - `9940c6b feat(certificate): add certificate response`
   - `8d22b3e feat(certificate): add certificate creation to service`
   - `fe8efcf feat(certificate): add organization endpoint to issue certificates`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 10.4 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında, tarihleri
   2026-12-20.
 - Not: Başvuru ve onay için proje bitmemiş olmalı, belge için bitmiş olmalı. Bu yüzden tarihler
@@ -2345,16 +2345,16 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H3/reject'
       ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
 
 ---
 
