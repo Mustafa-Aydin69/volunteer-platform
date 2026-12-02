@@ -762,7 +762,7 @@ Send-Get 'http://localhost:8080/api/admin/organizations'
   - `3526374 feat(organization): add organization rejection to service`
   - `5173958 feat(organization): add admin organization rejection endpoint`
   - `f009db7 feat(auth): include organization rejection reason in user response`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 7.2 testleri yapılmış olmalı. `Send-Register`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 
 ### Hazırlık
@@ -817,13 +817,13 @@ Send-Get 'http://localhost:8080/api/admin/organizations?status=PENDING'
    - Beklenen (ikinci komut): `organizationStatus` = `null`, `rejectionReason` = `null`.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
