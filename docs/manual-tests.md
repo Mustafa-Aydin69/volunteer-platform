@@ -1005,7 +1005,7 @@ Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='F
 - Commit'ler (eskiden yeniye):
   - `6e432cb feat(project): add project update and publish to service`
   - `6ea004f feat(project): add project update and publish endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 8.2 testleri yapılmış olmalı. `P1` = Caddebostan, `P2` = Fidan Dikimi id'leri.
   `New-Project`, `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 
@@ -1076,14 +1076,14 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
    - Beklenen: ikisi de `STATUS 404`, `{"message":"Proje bulunamadı"}`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
 
 ---
 
