@@ -633,7 +633,7 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
   - `41de332 feat(organization): add organization response dto`
   - `1cc62c6 feat(organization): add organization listing service`
   - `4dde6e8 feat(organization): add admin organization list endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Faz 2'deki `Send-Register`, Faz 3'teki `Send-Login`/`Send-Get` aynı PowerShell
   penceresinde tanımlı olmalı.
 
@@ -685,12 +685,12 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
    - Beklenen (ikinci komut): `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
