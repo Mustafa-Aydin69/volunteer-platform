@@ -1373,7 +1373,7 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
   - `aab12b4 feat(application): add volunteer application queries`
   - `2a1888d feat(application): add volunteer list and withdraw to service`
   - `71a0b9c feat(application): add volunteer list and withdraw endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 9.1 testleri yapılmış ve temizliği yapılmış olmalı (`motivation = 'Test'` satırı yok).
   P1 ve P2 yayında, başlangıç tarihleri ileride (2026-12-20).
 
@@ -1459,16 +1459,16 @@ Send-Json Post 'http://localhost:8080/api/volunteer/applications' @{ projectId=P
     - Beklenen: `volunteer-application-controller` grubunda 3 endpoint (POST, GET, PATCH withdraw).
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
 
 ---
 
