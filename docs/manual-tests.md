@@ -395,7 +395,7 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
   - `535a2a2 feat(category): add duplicate name check`
   - `d2e8bc6 feat(category): add category creation to service`
   - `99be00f feat(category): add admin category creation endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Faz 3'teki `Send-Login` aynı PowerShell penceresinde tanımlı olmalı.
 
 ### Hazırlık
@@ -466,13 +466,13 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
    - Beklenen: 9 kategori, "Spor" "Sosyal Yardım"dan sonra. "Deneme" listede **yok**.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
@@ -483,7 +483,10 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
   - `d5e88ec feat(category): add category rename to service`
   - `c19dfd8 feat(category): add admin category rename endpoint`
   - `049dc27 fix(api): return 400 for path values of the wrong type`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+  - Not: Test 3 ilk koşuda 500 verdi (adında `i` olan kategoriler, ön kontrol veritabanı
+    benzersizlik kuralını kaçırıyordu). `62a6056 fix(category): return 409 when the database
+    rejects a duplicate name` ile düzeltildi, uygulama yeniden başlatılıp 7/7 geçti.
 - Ön koşul: 6.2 testleri yapılmış olmalı ("Spor" kategorisi var). `Send-Login`, `Send-Get`
   ve `Send-Json` aynı PowerShell penceresinde tanımlı olmalı.
 
@@ -538,13 +541,13 @@ Send-Get 'http://localhost:8080/api/categories'
      IntelliJ konsolunda `Unexpected error` logu **çıkmamalı**.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
