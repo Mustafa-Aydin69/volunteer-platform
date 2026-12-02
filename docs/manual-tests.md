@@ -311,7 +311,7 @@ bu commit'ten sonra da aynı sonucu vermeli.
   - `bfad16e feat(api): configure OpenAPI info and JWT authorization`
   - `7424bfd feat(security): allow anonymous access to Swagger UI`
   - `783b519 feat(api): make Swagger UI switchable by environment variable`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: `pom.xml` değişti. "0. İlk kurulum" 2. adımdaki **Load Maven Changes**'i
   bu commit'ten sonra tekrar yap (springdoc indirilecek).
 
@@ -341,12 +341,12 @@ endpoint'i aç → **Try it out** → gövdeyi doldur → **Execute**.
      **Apply** → **OK**, uygulamayı yeniden başlat; sayfa tekrar açılmalı.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
