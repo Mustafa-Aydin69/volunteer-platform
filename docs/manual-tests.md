@@ -699,7 +699,7 @@ Send-Login @{ email='ADMIN_EPOSTAN'; password='ADMIN_SIFREN' }
 - Commit'ler (eskiden yeniye):
   - `392000e feat(organization): add organization approval to service`
   - `9b41f32 feat(organization): add admin organization approval endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 7.1 testleri yapılmış olmalı. `Send-Login`, `Send-Get`, `Send-Json` tanımlı.
 
 ### Hazırlık
@@ -746,12 +746,12 @@ Send-Get 'http://localhost:8080/api/admin/organizations'
    - Beklenen: `STATUS 403`, `{"message":"Bu işlem için yetkiniz yok"}` (hâlâ STK token'ı).
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
