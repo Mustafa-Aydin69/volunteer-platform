@@ -1854,7 +1854,7 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
   - `80c37f1 feat(hours): add volunteer-owned hour log lookups`
   - `05093fe feat(hours): add list, update and delete to service`
   - `0c1ac10 feat(hours): add volunteer list, update and delete endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 10.1 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) yayında.
 
 ### Hazırlık
@@ -1960,16 +1960,16 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
       ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
 
 ---
 
