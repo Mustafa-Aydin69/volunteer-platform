@@ -1710,7 +1710,7 @@ Send-Login @{ email='yesiladim@test.com'; password='sifre1234' }
   - `254889a feat(hours): add hour log response`
   - `e46365f feat(hours): add hour log creation to service`
   - `f37ad6b feat(hours): add volunteer endpoint to log hours`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 9.4 testleri ve temizliği yapılmış olmalı. P1 (kontenjan 2) ve P2 yayında, tarihleri
   2026-12-20. `elif@test.com`, `can@test.com` ve `yesiladim@test.com` var.
 
@@ -1832,19 +1832,19 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/A1/approve'
       ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
-- [ ] Test 10
-- [ ] Test 11
-- [ ] Test 12
-- [ ] Test 13
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
+- [x] Test 10
+- [x] Test 11
+- [x] Test 12
+- [x] Test 13
 
 ---
 
