@@ -2939,7 +2939,7 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
   - `fc4387c feat(stats): add public stats response`
   - `338da73 feat(stats): add dashboard service with public stats`
   - `dce1cf4 feat(stats): add public stats endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: Uygulama çalışıyor. Sayılar veritabanındaki duruma bağlı olduğu için beklenen değerler
   Workbench sorgularıyla hesaplanıyor.
 
@@ -2982,10 +2982,10 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
    - Temizlik: `DELETE FROM imece.users WHERE email = 'sayim@test.com';`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
 
 ---
 
