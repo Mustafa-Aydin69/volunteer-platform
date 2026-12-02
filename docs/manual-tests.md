@@ -1173,7 +1173,7 @@ Send-Json Post 'http://localhost:8080/api/org/projects' (New-Project @{ title='S
   - `4449a34 feat(project): add public project search queries`
   - `147630c feat(project): add public project list and detail to service`
   - `6b5505e feat(project): add public project list and detail endpoints`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
 - Ön koşul: 8.4 testleri yapılmış olmalı. P1 (Caddebostan, İstanbul, yayında), P2 (Fidan Dikimi,
   Ankara, taslak), P3 (İptal Testi, iptal). İkisi de "Çevre" kategorisinde.
 
@@ -1207,9 +1207,10 @@ $global:token = ''
 4. **Başlıkta arama (büyük/küçük harf duyarsız)**
    ```powershell
    Send-Get 'http://localhost:8080/api/projects?q=caddebostan'
-   Send-Get 'http://localhost:8080/api/projects?q=FIDAN'
+   Send-Get 'http://localhost:8080/api/projects?q=FİDAN'
    ```
    - Beklenen: ilki sadece P1, ikincisi sadece P2.
+     Not: Tablolar `utf8mb4_turkish_ci` olduğu için büyük `I` harfi `ı` ile eşleşir, `i` ile değil; Türkçe klavyedeki büyük harf `İ` yazılır. `q=FIDAN` (noktasız `I`) Fidan'ı bulmaz, bu beklenen davranıştır.
 5. **Boş filtre yok sayılır**
    ```powershell
    Send-Get 'http://localhost:8080/api/projects?q=&city='
@@ -1240,15 +1241,15 @@ $global:token = ''
    - Beklenen: `project-controller` (2 GET) ve `org-project-controller` (7 endpoint) grupları.
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
 
 ---
 
