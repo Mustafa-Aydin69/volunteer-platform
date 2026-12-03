@@ -2551,7 +2551,8 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
   - `9292a6e feat(mail): add user registered event`
   - `ad43b8e feat(auth): publish event after registration`
   - `e4cd322 feat(mail): send welcome email after registration`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; gelen kutusu ve Brevo paneli elle kontrol edildi.
 - Ön koşul: Brevo hesabı açılmış, gönderen adresi doğrulanmış ve API anahtarı alınmış olmalı.
 - **Uyarı:** Gerçek gönderim yaparken `@test.com` gibi sahte adreslere kayıt açma. Bu e-postalar
   geri döner ve çok sayıda geri dönen e-posta Brevo hesabının askıya alınmasına yol açabilir. Bu
@@ -2611,11 +2612,11 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
 
 ### Sonuç
 - [x] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
