@@ -2849,7 +2849,8 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
   - `bad75b6 feat(reminder): add reminder service`
   - `d476c77 feat(reminder): add daily reminder job`
   - `6fedcbc feat(mail): send project reminder emails`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; gelen kutusu ve Brevo paneli elle kontrol edildi.
 - Ön koşul: 12.3 testleri ve temizliği yapılmış olmalı. `ADRESIN+gonullu`, `ADRESIN+gonullu2` ve
   `ADRESIN+kurulus` hesapları var, Brevo anahtarı tanımlı.
 - Test için görev her dakika çalışacak. IntelliJ'de ortam değişkenlerine
@@ -2924,12 +2925,12 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
