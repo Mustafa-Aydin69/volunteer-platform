@@ -4,7 +4,10 @@ import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import PanelLayout from './layouts/PanelLayout.jsx'
 import PublicLayout from './layouts/PublicLayout.jsx'
 import NotFound from './pages/NotFound.jsx'
+import OrgApplications from './pages/org/Applications.jsx'
+import OrgCertificates from './pages/org/Certificates.jsx'
 import OrgDashboard from './pages/org/Dashboard.jsx'
+import OrgHours from './pages/org/Hours.jsx'
 import ProjectForm from './pages/org/ProjectForm.jsx'
 import OrgProjects from './pages/org/Projects.jsx'
 import Home from './pages/public/Home.jsx'
@@ -51,6 +54,9 @@ export default function App() {
               <Route path="projects" element={<OrgProjects />} />
               <Route path="projects/new" element={<ProjectForm />} />
               <Route path="projects/:id/edit" element={<ProjectForm />} />
+              <Route path="applications" element={<OrgApplications />} />
+              <Route path="hours" element={<OrgHours />} />
+              <Route path="certificates" element={<OrgCertificates />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Route>
