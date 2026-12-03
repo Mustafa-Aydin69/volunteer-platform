@@ -2753,7 +2753,8 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
   - `a3e12e6 feat(mail): add project cancelled event`
   - `3694849 feat(project): publish event when a project is cancelled`
   - `510d6ad feat(mail): send organization decision and project cancellation emails`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; gelen kutusu ve Brevo paneli elle kontrol edildi.
 - Ön koşul: 12.2 testleri ve temizliği yapılmış olmalı. `ADRESIN+gonullu`, `ADRESIN+gonullu2` ve
   `ADRESIN+kurulus` (Deneme Derneği, onaylı) hesapları var. `New-Project` fonksiyonu tanımlı.
 
@@ -2830,12 +2831,12 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
