@@ -1,20 +1,32 @@
-/* Login and register: dot field on the left, form on the right (V3 "Auth"). */
-.auth { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; padding-block: 32px 64px; align-items: start; }
-@media (max-width: 900px) { .auth { grid-template-columns: 1fr; } .auth-art { display: none; } }
-
+/* Login and register: full-height dot field on the left, form on the right (V3 "Auth"). */
+.view:has(.auth) { max-width: none; padding: 0; }
+.auth { display: grid; grid-template-columns: 1fr 1fr; min-height: calc(100dvh - 69px); }
 .auth-art {
-  position: sticky; top: 100px; background: var(--field-bg); color: var(--on-field); border-radius: 28px;
-  padding: 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
-  min-height: 520px; box-shadow: var(--shadow);
+  background: var(--field-bg); color: var(--on-field); border-radius: 0 28px 28px 0;
+  padding: 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
 }
-.auth-dots { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 14px; max-width: 420px; }
-.auth-dots i { aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--field-empty); }
-.auth-dots i.on { background: var(--lime); box-shadow: none; }
+.auth-field { width: 100%; max-width: 520px; }
 .auth-art p {
   font-family: var(--f-display); font-weight: 800; font-size: clamp(36px, 3.6vw, 54px); line-height: 1;
   letter-spacing: -.04em; font-stretch: 80%; max-width: 13ch;
 }
 .auth-art p span { color: var(--lime); }
+.auth-main { display: flex; justify-content: center; align-items: flex-start; padding: 48px 16px 64px; }
+@media (min-width: 768px) { .auth-main { padding-inline: 32px; } }
+@media (max-width: 900px) { .auth { grid-template-columns: 1fr; } .auth-art { display: none; } }
+
+/* Form rows follow each other in, also after switching tabs. */
+.auth-box .form > * { --enter-y: 14px; animation: enter .8s var(--ease) backwards; animation-delay: 160ms; }
+.auth-box .form > :nth-child(2) { animation-delay: 200ms; }
+.auth-box .form > :nth-child(3) { animation-delay: 240ms; }
+.auth-box .form > :nth-child(4) { animation-delay: 280ms; }
+.auth-box .form > :nth-child(n+5) { animation-delay: 320ms; }
+
+.pwrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pwdots { display: flex; gap: 5px; }
+.pwdots i { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line-strong); display: inline-block; transition: background-color .2s; }
+.pwdots i.on { background: var(--peach); box-shadow: none; }
+.pwdots.ready i { background: var(--primary); box-shadow: none; }
 
 .auth-box { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 24px; }
 .auth-box h1 { font-size: 44px; font-weight: 800; font-stretch: 80%; letter-spacing: -.04em; line-height: 1; }
@@ -22,9 +34,11 @@
 
 /* Two route links styled as a segmented switch; the active route gets the raised pill. */
 .tabs { display: inline-grid; grid-template-columns: 1fr 1fr; background: var(--surface-2); border-radius: 999px; padding: 4px; align-self: flex-start; }
-.tabs a { text-decoration: none; padding: 10px 20px; border-radius: 999px; font-weight: 600; color: var(--muted); text-align: center; transition: color .2s, background-color .2s; }
+.tabs a { position: relative; text-decoration: none; padding: 10px 20px; border-radius: 999px; font-weight: 600; color: var(--muted); text-align: center; transition: color .2s; }
+.tabs a > span:last-child { position: relative; }
+.tab-pill { position: absolute; inset: 0; border-radius: 999px; background: var(--surface); box-shadow: 0 2px 8px rgba(23, 36, 28, .12); }
 .tabs a:hover { color: var(--fg); }
-.tabs a.active { color: var(--fg); background: var(--surface); box-shadow: 0 2px 8px rgba(23, 36, 28, .12); }
+.tabs a.active { color: var(--fg); }
 
 .roles { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 420px) { .roles { grid-template-columns: 1fr; } }
