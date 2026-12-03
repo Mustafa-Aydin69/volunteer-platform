@@ -23,6 +23,10 @@
 .log-form { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; align-items: start; }
 @media (max-width: 640px) { .log-form { grid-template-columns: 1fr; } }
 
+.project-form { max-width: 760px; margin-bottom: 56px; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .three { grid-template-columns: 1fr; } }
+
 .log-list { display: flex; flex-direction: column; }
 .log { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 16px 4px; border-top: 1px solid var(--line); }
 .log:first-child { border-top: 0; }
