@@ -52,7 +52,7 @@ p { margin: 0; }
 .btn-lime { background: var(--lime); color: var(--on-lime); }
 .btn-ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
 .btn-ghost:hover { box-shadow: inset 0 0 0 1.5px var(--fg); }
-.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger { background: var(--danger); color: var(--on-danger); }
 .btn-sm { min-height: 40px; padding: 0 16px; font-size: 14px; }
 .btn[disabled] { opacity: .55; cursor: not-allowed; }
 .link { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-decoration: none; color: var(--fg); }
