@@ -65,7 +65,7 @@
 .icon-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
 
 .cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding-bottom: 56px; }
-.cert { background: var(--fg); color: var(--bg); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden; }
+.cert { background: var(--ink); color: var(--on-ink); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden; }
 .cert .code { background: transparent; padding: 0; font-size: 26px; color: var(--lime); align-self: flex-start; }
 .cert h3 { font-family: var(--f-body); font-size: 17px; font-weight: 600; letter-spacing: 0; }
 .cert p { font-size: 14px; opacity: .75; }
