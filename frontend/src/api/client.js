@@ -1,6 +1,7 @@
 // Single place that talks HTTP to the backend. Pages never call fetch directly, so the base
 // URL, the token header and the error shape are decided here once.
-const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '')
+// Exported for links the backend serves itself, such as the public certificate page.
+export const BASE_URL =(import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '')
 const TOKEN_KEY = 'imece.token'
 
 let unauthorizedHandler = null
