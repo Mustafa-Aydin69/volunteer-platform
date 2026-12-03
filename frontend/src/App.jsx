@@ -3,6 +3,10 @@ import { AuthProvider } from './auth/AuthContext.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import PanelLayout from './layouts/PanelLayout.jsx'
 import PublicLayout from './layouts/PublicLayout.jsx'
+import AdminCategories from './pages/admin/Categories.jsx'
+import AdminDashboard from './pages/admin/Dashboard.jsx'
+import AdminOrganizations from './pages/admin/Organizations.jsx'
+import AdminUsers from './pages/admin/Users.jsx'
 import NotFound from './pages/NotFound.jsx'
 import OrgApplications from './pages/org/Applications.jsx'
 import OrgCertificates from './pages/org/Certificates.jsx'
@@ -19,10 +23,6 @@ import VolunteerApplications from './pages/volunteer/Applications.jsx'
 import VolunteerCertificates from './pages/volunteer/Certificates.jsx'
 import VolunteerDashboard from './pages/volunteer/Dashboard.jsx'
 import VolunteerHours from './pages/volunteer/Hours.jsx'
-
-function Placeholder({ title }) {
-  return <h1 style={{ paddingTop: 40 }}>{title}</h1>
-}
 
 export default function App() {
   return (
@@ -62,7 +62,11 @@ export default function App() {
           </Route>
           <Route element={<ProtectedRoute role="ADMIN" />}>
             <Route path="/admin" element={<PanelLayout />}>
-              <Route index element={<Placeholder title="Yönetim özeti" />} />
+              <Route index element={<AdminDashboard />} />
+              <Route path="organizations" element={<AdminOrganizations />} />
+              <Route path="categories" element={<AdminCategories />} />
+              <Route path="users" element={<AdminUsers />} />
+              <Route path="*" element={<NotFound />} />
             </Route>
           </Route>
         </Routes>
