@@ -4,6 +4,9 @@ import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import PanelLayout from './layouts/PanelLayout.jsx'
 import PublicLayout from './layouts/PublicLayout.jsx'
 import NotFound from './pages/NotFound.jsx'
+import OrgDashboard from './pages/org/Dashboard.jsx'
+import ProjectForm from './pages/org/ProjectForm.jsx'
+import OrgProjects from './pages/org/Projects.jsx'
 import Home from './pages/public/Home.jsx'
 import Login from './pages/public/Login.jsx'
 import ProjectDetail from './pages/public/ProjectDetail.jsx'
@@ -44,7 +47,11 @@ export default function App() {
           </Route>
           <Route element={<ProtectedRoute role="ORGANIZATION" />}>
             <Route path="/org" element={<PanelLayout />}>
-              <Route index element={<Placeholder title="Kuruluş özeti" />} />
+              <Route index element={<OrgDashboard />} />
+              <Route path="projects" element={<OrgProjects />} />
+              <Route path="projects/new" element={<ProjectForm />} />
+              <Route path="projects/:id/edit" element={<ProjectForm />} />
+              <Route path="*" element={<NotFound />} />
             </Route>
           </Route>
           <Route element={<ProtectedRoute role="ADMIN" />}>
