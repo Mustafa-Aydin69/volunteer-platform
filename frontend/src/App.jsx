@@ -9,6 +9,10 @@ import Login from './pages/public/Login.jsx'
 import ProjectDetail from './pages/public/ProjectDetail.jsx'
 import Projects from './pages/public/Projects.jsx'
 import Register from './pages/public/Register.jsx'
+import VolunteerApplications from './pages/volunteer/Applications.jsx'
+import VolunteerCertificates from './pages/volunteer/Certificates.jsx'
+import VolunteerDashboard from './pages/volunteer/Dashboard.jsx'
+import VolunteerHours from './pages/volunteer/Hours.jsx'
 
 function Placeholder({ title }) {
   return <h1 style={{ paddingTop: 40 }}>{title}</h1>
@@ -29,9 +33,12 @@ export default function App() {
           </Route>
           <Route element={<ProtectedRoute role="VOLUNTEER" />}>
             <Route path="/volunteer" element={<PanelLayout />}>
-              <Route index element={<Placeholder title="Gönüllü özeti" />} />
+              <Route index element={<VolunteerDashboard />} />
               <Route path="projects" element={<Projects base="/volunteer/projects" />} />
               <Route path="projects/:id" element={<ProjectDetail base="/volunteer/projects" />} />
+              <Route path="applications" element={<VolunteerApplications />} />
+              <Route path="hours" element={<VolunteerHours />} />
+              <Route path="certificates" element={<VolunteerCertificates />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Route>
