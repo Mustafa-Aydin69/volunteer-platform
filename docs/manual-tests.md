@@ -3227,7 +3227,8 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
   - `024f822 feat(admin): add admin user response`
   - `41b65af feat(admin): add user list to service`
   - `3aa46a3 feat(admin): add user list endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; Swagger maddesi arayüzden değil `/v3/api-docs` çıktısından doğrulandı.
 - Ön koşul: Uygulama çalışıyor; elif, can, yesiladim, mavipati ve admin hesapları var.
 
 ### Testler
@@ -3269,11 +3270,11 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
    açılır listede `VOLUNTEER`, `ORGANIZATION`, `ADMIN`).
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
 
 ---
 
