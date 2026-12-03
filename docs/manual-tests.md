@@ -2629,7 +2629,8 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
   - `a043601 feat(application): publish events on apply and decisions`
   - `b676b6a feat(certificate): publish event when a certificate is issued`
   - `beeb486 feat(mail): send application and certificate emails`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; gelen kutusu ve Brevo paneli elle kontrol edildi.
 - Ön koşul: 12.1 testleri yapılmış olmalı. `ADRESIN+gonullu@gmail.com` (gönüllü) ve
   `ADRESIN+kurulus@gmail.com` (Deneme Derneği, onay bekliyor) hesapları var. Brevo anahtarı ortam
   değişkeninde tanımlı.
@@ -2733,13 +2734,13 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
