@@ -14,7 +14,8 @@ export default function AsyncView({ state, empty, emptyText, emptyAction, notFou
       </div>
     )
   }
-  if (loading && data == null) {
+  // data is also null for one render right after deps change, before the effect marks loading.
+  if (data == null) {
     return (
       <div className="page-state" role="status">
         <span className="spin" aria-hidden="true" /> Yükleniyor
