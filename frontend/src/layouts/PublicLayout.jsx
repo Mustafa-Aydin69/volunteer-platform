@@ -26,7 +26,7 @@ export default function PublicLayout() {
           </nav>
         </div>
       </header>
-      <main id="main" className="view">
+      <main id="main" className="view wrap">
         <Outlet />
       </main>
       <footer className="foot">
