@@ -3085,7 +3085,8 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
   - `7be1616 feat(stats): add organization dashboard response`
   - `c698716 feat(stats): add organization dashboard to service`
   - `10a695b feat(stats): add organization dashboard endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; Swagger maddesi arayüzden değil `/v3/api-docs` çıktısından doğrulandı.
 - Ön koşul: 13.2 temizliği yapılmış olmalı. Brevo anahtarı tanımsız.
 
 ### Hazırlık
@@ -3145,10 +3146,10 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
 
 ---
 
