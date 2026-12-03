@@ -3,8 +3,9 @@
   position: sticky; top: 0; z-index: 20;
   background: color-mix(in srgb, var(--bg) 86%, transparent);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid transparent; transition: border-color .2s;
 }
+.topbar.scrolled { border-bottom-color: var(--line); }
 .topbar-in { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .logo {
   font-family: var(--f-display); font-weight: 800; font-size: 26px; letter-spacing: -.05em;
