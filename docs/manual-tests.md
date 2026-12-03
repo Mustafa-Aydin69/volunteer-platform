@@ -2551,7 +2551,8 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
   - `9292a6e feat(mail): add user registered event`
   - `ad43b8e feat(auth): publish event after registration`
   - `e4cd322 feat(mail): send welcome email after registration`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; gelen kutusu ve Brevo paneli elle kontrol edildi.
 - Ön koşul: Brevo hesabı açılmış, gönderen adresi doğrulanmış ve API anahtarı alınmış olmalı.
 - **Uyarı:** Gerçek gönderim yaparken `@test.com` gibi sahte adreslere kayıt açma. Bu e-postalar
   geri döner ve çok sayıda geri dönen e-posta Brevo hesabının askıya alınmasına yol açabilir. Bu
@@ -2610,12 +2611,12 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
@@ -2628,7 +2629,8 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
   - `a043601 feat(application): publish events on apply and decisions`
   - `b676b6a feat(certificate): publish event when a certificate is issued`
   - `beeb486 feat(mail): send application and certificate emails`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; gelen kutusu ve Brevo paneli elle kontrol edildi.
 - Ön koşul: 12.1 testleri yapılmış olmalı. `ADRESIN+gonullu@gmail.com` (gönüllü) ve
   `ADRESIN+kurulus@gmail.com` (Deneme Derneği, onay bekliyor) hesapları var. Brevo anahtarı ortam
   değişkeninde tanımlı.
@@ -2732,13 +2734,13 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
 
 ---
 
@@ -2751,7 +2753,8 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
   - `a3e12e6 feat(mail): add project cancelled event`
   - `3694849 feat(project): publish event when a project is cancelled`
   - `510d6ad feat(mail): send organization decision and project cancellation emails`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; gelen kutusu ve Brevo paneli elle kontrol edildi.
 - Ön koşul: 12.2 testleri ve temizliği yapılmış olmalı. `ADRESIN+gonullu`, `ADRESIN+gonullu2` ve
   `ADRESIN+kurulus` (Deneme Derneği, onaylı) hesapları var. `New-Project` fonksiyonu tanımlı.
 
@@ -2828,12 +2831,12 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
@@ -2846,7 +2849,8 @@ projeyi bitirme, Elif için belge. Son komut `STATUS 201` döner; belge kodunu `
   - `bad75b6 feat(reminder): add reminder service`
   - `d476c77 feat(reminder): add daily reminder job`
   - `6fedcbc feat(mail): send project reminder emails`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; gelen kutusu ve Brevo paneli elle kontrol edildi.
 - Ön koşul: 12.3 testleri ve temizliği yapılmış olmalı. `ADRESIN+gonullu`, `ADRESIN+gonullu2` ve
   `ADRESIN+kurulus` hesapları var, Brevo anahtarı tanımlı.
 - Test için görev her dakika çalışacak. IntelliJ'de ortam değişkenlerine
@@ -2921,12 +2925,12 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
 
 ---
 
@@ -2998,7 +3002,8 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
   - `4b1289e feat(stats): add volunteer dashboard response`
   - `e2c1a3f feat(stats): add volunteer dashboard to service`
   - `ba9dce7 feat(stats): add volunteer dashboard endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; Swagger maddesi arayüzden değil `/v3/api-docs` çıktısından doğrulandı.
 - Ön koşul: 11.2 sonrası temizlik yapılmış olmalı (Elif ve Can'in başvurusu yok). P1 ve P2 yayında,
   tarihleri 2026-12-20. **Brevo anahtarını tanımlamadan çalıştır**: `@test.com` adreslerine e-posta
   gitmesin.
@@ -3066,11 +3071,11 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
 
 ---
 
@@ -3084,7 +3089,8 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
   - `7be1616 feat(stats): add organization dashboard response`
   - `c698716 feat(stats): add organization dashboard to service`
   - `10a695b feat(stats): add organization dashboard endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; Swagger maddesi arayüzden değil `/v3/api-docs` çıktısından doğrulandı.
 - Ön koşul: 13.2 temizliği yapılmış olmalı. Brevo anahtarı tanımsız.
 
 ### Hazırlık
@@ -3144,10 +3150,10 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
 
 ---
 
@@ -3159,7 +3165,8 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
   - `e1b9674 feat(stats): add admin dashboard response`
   - `9199430 feat(stats): add admin dashboard to service`
   - `a4f861b feat(stats): add admin dashboard endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; Swagger maddesi arayüzden değil `/v3/api-docs` çıktısından doğrulandı.
 - Ön koşul: Uygulama çalışıyor. Sayılar veritabanının o anki durumuna bağlı; beklenenler
   Workbench'le hesaplanıyor.
 
@@ -3209,10 +3216,10 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
 
 ---
 
@@ -3224,7 +3231,8 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
   - `024f822 feat(admin): add admin user response`
   - `41b65af feat(admin): add user list to service`
   - `3aa46a3 feat(admin): add user list endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; Swagger maddesi arayüzden değil `/v3/api-docs` çıktısından doğrulandı.
 - Ön koşul: Uygulama çalışıyor; elif, can, yesiladim, mavipati ve admin hesapları var.
 
 ### Testler
@@ -3266,11 +3274,11 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
    açılır listede `VOLUNTEER`, `ORGANIZATION`, `ADMIN`).
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
 
 ---
 
@@ -3282,7 +3290,8 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
   - `584162f feat(admin): add account activation endpoint`
   - `77bda72 feat(project): hide projects of deactivated organizations`
   - `e8a2f5c feat(mail): skip emails to deactivated users`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; Swagger maddesi arayüzden değil `/v3/api-docs` çıktısından doğrulandı.
 - Ön koşul: 14.1 testleri yapılmış olmalı. P1 yayında, tarihi 2026-12-20. Brevo anahtarı tanımsız.
 
 ### Hazırlık
@@ -3368,12 +3377,12 @@ Send-Get 'http://localhost:8080/api/admin/users'
    - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
