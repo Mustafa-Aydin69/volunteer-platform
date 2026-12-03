@@ -1,0 +1,66 @@
+/* Design tokens copied from the V3 prototype. The dark set follows the operating system theme. */
+:root {
+  color-scheme: light dark;
+  --bg: #F1F4EC;
+  --surface: #FBFCF8;
+  --surface-2: #E6EBDF;
+  --fg: #17241C;
+  --muted: #56645B;
+  --line: #D5DCCD;
+  --line-strong: #B9C3B2;
+  --primary: #2F7D4F;
+  --primary-hover: #256B42;
+  --on-primary: #FFFFFF;
+  --lime: #D7E879;
+  --on-lime: #17241C;
+  --peach: #E9B991;
+  --on-peach: #3A2614;
+  --danger: #A63D2A;
+  --on-danger: #FFFFFF;
+  --danger-soft: #F4DDD6;
+  --ok-soft: #D8EBDD;
+  --wait-soft: #F6E3D1;
+  --field-bg: #2F7D4F;
+  --field-empty: rgba(255, 255, 255, .3);
+  --on-field: #F1F4EC;
+  --field-muted: #CFE3D5;
+  /* A surface that stays dark in both themes, so lime text on it stays readable. */
+  --ink: #17241C;
+  --on-ink: #F1F4EC;
+  --shadow: 0 18px 40px -18px rgba(23, 60, 36, .28);
+  --focus: #2F7D4F;
+  --f-display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "Geist Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --r-card: 20px;
+  --r-input: 12px;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0E1611;
+    --surface: #152019;
+    --surface-2: #1C2A21;
+    --fg: #E7EDE4;
+    --muted: #9DAEA2;
+    --line: #26362C;
+    --line-strong: #38493E;
+    --primary: #6CC08F;
+    --primary-hover: #86CFA4;
+    --on-primary: #0E1611;
+    --danger: #E58B76;
+    --on-danger: #0E1611;
+    --danger-soft: #3A221C;
+    --ok-soft: #1D3526;
+    --wait-soft: #3A2C1E;
+    --field-bg: #1B3A28;
+    --field-empty: rgba(231, 237, 228, .22);
+    --on-field: #E7EDE4;
+    --field-muted: #A9C4B1;
+    --ink: #1B3A28;
+    --on-ink: #E7EDE4;
+    --shadow: 0 18px 40px -18px rgba(0, 0, 0, .6);
+    --focus: #D7E879;
+  }
+}
