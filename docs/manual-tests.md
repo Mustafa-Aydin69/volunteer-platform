@@ -3286,7 +3286,8 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
   - `584162f feat(admin): add account activation endpoint`
   - `77bda72 feat(project): hide projects of deactivated organizations`
   - `e8a2f5c feat(mail): skip emails to deactivated users`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; Swagger maddesi arayüzden değil `/v3/api-docs` çıktısından doğrulandı.
 - Ön koşul: 14.1 testleri yapılmış olmalı. P1 yayında, tarihi 2026-12-20. Brevo anahtarı tanımsız.
 
 ### Hazırlık
@@ -3372,12 +3373,12 @@ Send-Get 'http://localhost:8080/api/admin/users'
    - Temizlik (Workbench): `DELETE FROM imece.applications WHERE motivation = 'Test';`
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
-- [ ] Test 6
-- [ ] Test 7
-- [ ] Test 8
-- [ ] Test 9
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
+- [x] Test 6
+- [x] Test 7
+- [x] Test 8
+- [x] Test 9
