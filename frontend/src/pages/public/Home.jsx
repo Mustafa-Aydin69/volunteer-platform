@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom'
 import { getStats, listProjects } from '../../api/projects.js'
 import AsyncView from '../../components/AsyncView.jsx'
+import DotField from '../../components/DotField.jsx'
 import ProjectRow from '../../components/ProjectRow.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
 import { formatHours } from '../../utils/format.js'
 
 const UPCOMING_COUNT = 6
+const FIELD_COLS = 16
+const FIELD_ROWS = 7
 
 // The public list comes sorted by the backend's rules; the home page wants the soonest
 // projects that can still take volunteers, so it filters and sorts on its own.
@@ -25,11 +28,7 @@ function StatsField() {
         <span>İmece bugüne kadar</span>
         <span>Her nokta bir gönüllü</span>
       </div>
-      <div className="field-dots" aria-hidden="true">
-        {Array.from({ length: 48 }, (_, i) => (
-          <i key={i} className={stats && i < stats.volunteerCount ? 'on' : ''} />
-        ))}
-      </div>
+      <DotField cols={FIELD_COLS} rows={FIELD_ROWS} filled={Math.min(stats?.volunteerCount ?? 0, FIELD_COLS * FIELD_ROWS)} />
       <figcaption className="field-stats">
         <div><b className="num">{stats ? stats.volunteerCount : '–'}</b><span>gönüllü</span></div>
         <div><b className="num">{stats ? stats.organizationCount : '–'}</b><span>kuruluş</span></div>
