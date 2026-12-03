@@ -2998,7 +2998,8 @@ Send-Json Patch 'http://localhost:8080/api/org/applications/R1/approve'
   - `4b1289e feat(stats): add volunteer dashboard response`
   - `e2c1a3f feat(stats): add volunteer dashboard to service`
   - `ba9dce7 feat(stats): add volunteer dashboard endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; Swagger maddesi arayüzden değil `/v3/api-docs` çıktısından doğrulandı.
 - Ön koşul: 11.2 sonrası temizlik yapılmış olmalı (Elif ve Can'in başvurusu yok). P1 ve P2 yayında,
   tarihleri 2026-12-20. **Brevo anahtarını tanımlamadan çalıştır**: `@test.com` adreslerine e-posta
   gitmesin.
@@ -3066,11 +3067,11 @@ Send-Login @{ email='elif@test.com'; password='sifre1234' }
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
-- [ ] Test 5
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
+- [x] Test 5
 
 ---
 
