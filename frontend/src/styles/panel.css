@@ -1,0 +1,55 @@
+/* Panel pages: summary head, stat cards, two-column work area, hour logs, certificates (V3 "App panels"). */
+.app-head { padding-block: 40px 28px; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.app-head h1 { font-size: clamp(38px, 4.6vw, 60px); font-weight: 800; font-stretch: 80%; letter-spacing: -.04em; line-height: 1; }
+.app-head p { color: var(--muted); margin-top: 8px; font-size: 17px; }
+
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 6px; }
+.stat b { font-family: var(--f-display); font-size: 40px; font-weight: 800; letter-spacing: -.04em; line-height: 1; font-stretch: 85%; }
+.stat span { font-size: 13px; color: var(--muted); }
+
+.shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 20px; padding-bottom: 56px; }
+.shortcut {
+  display: flex; flex-direction: column; gap: 6px; padding: 20px; border-radius: 20px; background: var(--surface-2);
+  color: var(--fg); text-decoration: none; transition: background-color .2s, transform .25s var(--ease);
+}
+.shortcut:hover { background: var(--line); transform: translateY(-2px); }
+.shortcut .ms { font-size: 26px; color: var(--primary); }
+.shortcut span:last-child { font-size: 14px; color: var(--muted); }
+
+.app-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; align-items: start; padding-bottom: 56px; }
+@media (max-width: 980px) { .app-grid { grid-template-columns: 1fr; } }
+
+.log-form { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 14px; align-items: start; }
+@media (max-width: 640px) { .log-form { grid-template-columns: 1fr; } }
+
+.log-list { display: flex; flex-direction: column; }
+.log { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 16px 4px; border-top: 1px solid var(--line); }
+.log:first-child { border-top: 0; }
+.log .date b { font-size: 30px; }
+.log h3 { font-family: var(--f-body); font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.log .sub { font-size: 14px; color: var(--muted); margin-top: 2px; display: flex; gap: 4px 12px; flex-wrap: wrap; }
+.log .note { font-size: 14px; color: var(--muted); margin-top: 6px; overflow-wrap: anywhere; }
+.log-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+@media (max-width: 520px) {
+  .log { grid-template-columns: 48px minmax(0, 1fr); }
+  .log-side { grid-column: 2; flex-direction: row; align-items: center; }
+}
+.mini { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 8px; }
+.mini i { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); display: block; }
+.mini.wait i { background: var(--peach); }
+.mini.no i { background: var(--line-strong); }
+
+.icon-btn { width: 34px; height: 34px; border-radius: 10px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--muted); }
+.icon-btn:hover { background: var(--surface-2); color: var(--fg); }
+.icon-btn.danger:hover { background: var(--danger-soft); color: var(--danger); }
+
+.cert-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding-bottom: 56px; }
+.cert { background: var(--fg); color: var(--bg); border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 14px; position: relative; overflow: hidden; }
+.cert .code { background: transparent; padding: 0; font-size: 26px; color: var(--lime); align-self: flex-start; }
+.cert h3 { font-family: var(--f-body); font-size: 17px; font-weight: 600; letter-spacing: 0; }
+.cert p { font-size: 14px; opacity: .75; }
+.cert .row2 { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: auto; }
+.cert .btn { background: var(--lime); color: var(--on-lime); }
+.cert-dots { position: absolute; right: -10px; top: -10px; display: grid; grid-template-columns: repeat(6, 10px); gap: 6px; opacity: .35; }
+.cert-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--lime); display: block; }
