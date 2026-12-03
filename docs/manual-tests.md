@@ -3161,7 +3161,8 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
   - `e1b9674 feat(stats): add admin dashboard response`
   - `9199430 feat(stats): add admin dashboard to service`
   - `a4f861b feat(stats): add admin dashboard endpoint`
-- Durum: ⏳ Bekliyor
+- Durum: ✅ Geçti
+- Not: 3 Aralık 2026'da API çağrıları ve yerel MySQL ile çalıştırıldı; Swagger maddesi arayüzden değil `/v3/api-docs` çıktısından doğrulandı.
 - Ön koşul: Uygulama çalışıyor. Sayılar veritabanının o anki durumuna bağlı; beklenenler
   Workbench'le hesaplanıyor.
 
@@ -3211,10 +3212,10 @@ Send-Json Patch 'http://localhost:8080/api/org/hours/H1/approve'
      ```
 
 ### Sonuç
-- [ ] Test 1
-- [ ] Test 2
-- [ ] Test 3
-- [ ] Test 4
+- [x] Test 1
+- [x] Test 2
+- [x] Test 3
+- [x] Test 4
 
 ---
 
