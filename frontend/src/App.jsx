@@ -5,8 +5,10 @@ import PanelLayout from './layouts/PanelLayout.jsx'
 import PublicLayout from './layouts/PublicLayout.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Home from './pages/public/Home.jsx'
+import Login from './pages/public/Login.jsx'
 import ProjectDetail from './pages/public/ProjectDetail.jsx'
 import Projects from './pages/public/Projects.jsx'
+import Register from './pages/public/Register.jsx'
 
 function Placeholder({ title }) {
   return <h1 style={{ paddingTop: 40 }}>{title}</h1>
@@ -21,7 +23,8 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
-            <Route path="/login" element={<Placeholder title="Giriş" />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route element={<ProtectedRoute role="VOLUNTEER" />}>
