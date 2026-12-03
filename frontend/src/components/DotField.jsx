@@ -24,10 +24,19 @@ function pickFilled(total, count, seed) {
   return new Set(order.slice(0, count).map((o) => o.i))
 }
 
-export default function DotField({ cols, rows, filled, seed = 7 }) {
+// The empty dot closest to the middle: the one "Bir nokta da sen ol" fills.
+function centerEmpty(cols, rows, taken) {
+  const distance = (i) => Math.abs((i % cols) - cols / 2) + Math.abs(Math.floor(i / cols) - rows / 2)
+  const empty = Array.from({ length: cols * rows }, (_, i) => i).filter((i) => !taken.has(i))
+  return empty.sort((a, b) => distance(a) - distance(b))[0]
+}
+
+export default function DotField({ cols, rows, filled, seed = 7, joinedAt = 0, onClick, aspect = cols / (rows * 1.2) }) {
   const ref = useRef(null)
   // Kept outside the effect so new data does not replay the entrance animation.
   const startedAt = useRef(0)
+  // `target` is where the cursor is; `x`, `y` and `force` ease towards it frame by frame.
+  const pointerRef = useRef({ x: 0, y: 0, force: 0, target: null })
 
   useEffect(() => {
     const canvas = ref.current
@@ -35,8 +44,9 @@ export default function DotField({ cols, rows, filled, seed = 7 }) {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const theme = window.matchMedia('(prefers-color-scheme: dark)')
     const on = pickFilled(cols * rows, filled, seed)
-    // `target` is where the cursor is; `x`, `y` and `force` ease towards it frame by frame.
-    const pointer = { x: 0, y: 0, force: 0, target: null }
+    const pointer = pointerRef.current
+    const joined = joinedAt ? centerEmpty(cols, rows, on) : undefined
+    if (joined !== undefined) on.add(joined)
     let width = 0
     let height = 0
     let fill = ''
@@ -79,7 +89,8 @@ export default function DotField({ cols, rows, filled, seed = 7 }) {
         const dy = y - pointer.y
         const distance = Math.hypot(dx, dy) || 1
         const near = Math.max(0, 1 - distance / (cellX * REACH)) * pointer.force
-        const radius = base * (0.82 + wave * 0.28) * (1 + near * GROW) * appear
+        const popped = i === joined && !still ? Math.min(1, (time - joinedAt) / 600) : 1
+        const radius = base * (0.82 + wave * 0.28) * (1 + near * GROW) * (1 + Math.sin(popped * Math.PI) * 0.9) * appear
         if (radius <= 0.2) continue
 
         ctx.beginPath()
@@ -92,6 +103,18 @@ export default function DotField({ cols, rows, filled, seed = 7 }) {
           ctx.strokeStyle = empty
           ctx.stroke()
         }
+      }
+
+      // A ring spreads once from the dot that was just joined.
+      const spread = (time - joinedAt) / 900
+      if (joined !== undefined && !still && spread < 1) {
+        ctx.beginPath()
+        ctx.arc(((joined % cols) + 0.5) * cellX, (Math.floor(joined / cols) + 0.5) * cellY, base + spread * cellX * 3, 0, Math.PI * 2)
+        ctx.globalAlpha = Math.max(0, 1 - spread)
+        ctx.lineWidth = 2
+        ctx.strokeStyle = fill
+        ctx.stroke()
+        ctx.globalAlpha = 1
       }
     }
 
@@ -146,7 +169,12 @@ export default function DotField({ cols, rows, filled, seed = 7 }) {
       canvas.removeEventListener('pointercancel', leave)
       theme.removeEventListener('change', readColors)
     }
-  }, [cols, rows, filled, seed])
+  }, [cols, rows, filled, seed, joinedAt])
 
-  return <canvas ref={ref} className="dot-field" style={{ aspectRatio: `${cols} / ${rows * 1.2}` }} aria-hidden="true" />
+  return (
+    <canvas
+      ref={ref} className="dot-field" style={{ aspectRatio: aspect, cursor: onClick ? 'pointer' : undefined }}
+      onClick={onClick} aria-hidden="true"
+    />
+  )
 }
