@@ -1,13 +1,5 @@
 import { useAuth } from '../auth/AuthContext.jsx'
-
-function initials(fullName) {
-  return fullName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toLocaleUpperCase('tr'))
-    .join('')
-}
+import { initials } from '../utils/format.js'
 
 export default function UserMenu() {
   const { user, logout } = useAuth()
