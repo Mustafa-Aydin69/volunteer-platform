@@ -108,7 +108,7 @@ frontend/src/
 
 4. madde AWS yayınını (4–6 Aralık) geciktirecekse yapılmaz.
 
-## Kurana bırakılanlar
+## Uygulayana bırakılanlar
 
 Bileşen sınır ayrıntıları, tablo ve kartların mobil davranışı, V3'te çizilmemiş ekranların
 yerleşimi (aynı kalıplar kullanılır).
