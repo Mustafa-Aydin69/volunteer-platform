@@ -1,6 +1,8 @@
+import { MotionConfig } from 'motion/react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthContext.jsx'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
+import { ToastProvider } from './components/Toast.jsx'
 import PanelLayout from './layouts/PanelLayout.jsx'
 import PublicLayout from './layouts/PublicLayout.jsx'
 import AdminCategories from './pages/admin/Categories.jsx'
@@ -27,50 +29,54 @@ import VolunteerHours from './pages/volunteer/Hours.jsx'
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
-          <Route element={<PublicLayout />}>
-            <Route path="/" element={<Home />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/projects/:id" element={<ProjectDetail />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-          <Route element={<ProtectedRoute role="VOLUNTEER" />}>
-            <Route path="/volunteer" element={<PanelLayout />}>
-              <Route index element={<VolunteerDashboard />} />
-              <Route path="projects" element={<Projects base="/volunteer/projects" />} />
-              <Route path="projects/:id" element={<ProjectDetail base="/volunteer/projects" />} />
-              <Route path="applications" element={<VolunteerApplications />} />
-              <Route path="hours" element={<VolunteerHours />} />
-              <Route path="certificates" element={<VolunteerCertificates />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Route>
-          <Route element={<ProtectedRoute role="ORGANIZATION" />}>
-            <Route path="/org" element={<PanelLayout />}>
-              <Route index element={<OrgDashboard />} />
-              <Route path="projects" element={<OrgProjects />} />
-              <Route path="projects/new" element={<ProjectForm />} />
-              <Route path="projects/:id/edit" element={<ProjectForm />} />
-              <Route path="applications" element={<OrgApplications />} />
-              <Route path="hours" element={<OrgHours />} />
-              <Route path="certificates" element={<OrgCertificates />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Route>
-          <Route element={<ProtectedRoute role="ADMIN" />}>
-            <Route path="/admin" element={<PanelLayout />}>
-              <Route index element={<AdminDashboard />} />
-              <Route path="organizations" element={<AdminOrganizations />} />
-              <Route path="categories" element={<AdminCategories />} />
-              <Route path="users" element={<AdminUsers />} />
-              <Route path="*" element={<NotFound />} />
-            </Route>
-          </Route>
-        </Routes>
-      </AuthProvider>
+      <MotionConfig reducedMotion="user">
+        <ToastProvider>
+          <AuthProvider>
+            <Routes>
+              <Route element={<PublicLayout />}>
+                <Route path="/" element={<Home />} />
+                <Route path="/projects" element={<Projects />} />
+                <Route path="/projects/:id" element={<ProjectDetail />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+              <Route element={<ProtectedRoute role="VOLUNTEER" />}>
+                <Route path="/volunteer" element={<PanelLayout />}>
+                  <Route index element={<VolunteerDashboard />} />
+                  <Route path="projects" element={<Projects base="/volunteer/projects" />} />
+                  <Route path="projects/:id" element={<ProjectDetail base="/volunteer/projects" />} />
+                  <Route path="applications" element={<VolunteerApplications />} />
+                  <Route path="hours" element={<VolunteerHours />} />
+                  <Route path="certificates" element={<VolunteerCertificates />} />
+                  <Route path="*" element={<NotFound />} />
+                </Route>
+              </Route>
+              <Route element={<ProtectedRoute role="ORGANIZATION" />}>
+                <Route path="/org" element={<PanelLayout />}>
+                  <Route index element={<OrgDashboard />} />
+                  <Route path="projects" element={<OrgProjects />} />
+                  <Route path="projects/new" element={<ProjectForm />} />
+                  <Route path="projects/:id/edit" element={<ProjectForm />} />
+                  <Route path="applications" element={<OrgApplications />} />
+                  <Route path="hours" element={<OrgHours />} />
+                  <Route path="certificates" element={<OrgCertificates />} />
+                  <Route path="*" element={<NotFound />} />
+                </Route>
+              </Route>
+              <Route element={<ProtectedRoute role="ADMIN" />}>
+                <Route path="/admin" element={<PanelLayout />}>
+                  <Route index element={<AdminDashboard />} />
+                  <Route path="organizations" element={<AdminOrganizations />} />
+                  <Route path="categories" element={<AdminCategories />} />
+                  <Route path="users" element={<AdminUsers />} />
+                  <Route path="*" element={<NotFound />} />
+                </Route>
+              </Route>
+            </Routes>
+          </AuthProvider>
+        </ToastProvider>
+      </MotionConfig>
     </BrowserRouter>
   )
 }

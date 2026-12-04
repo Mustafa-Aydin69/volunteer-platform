@@ -1,13 +1,16 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { homePath } from '../auth/homePath.js'
+import { useShellScroll } from '../hooks/useShellScroll.js'
 import UserMenu from './UserMenu.jsx'
 
 export default function PublicLayout() {
   const { user } = useAuth()
+  const { pathname } = useLocation()
+  const scrolled = useShellScroll()
   return (
     <>
-      <header className="topbar">
+      <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
         <div className="wrap topbar-in">
           <Link className="logo" to="/" aria-label="imece ana sayfa">imece<i>.</i></Link>
           <nav className="nav" aria-label="Ana menü">
@@ -29,15 +32,17 @@ export default function PublicLayout() {
       <main id="main" className="view wrap">
         <Outlet />
       </main>
-      <footer className="foot">
-        <div className="wrap">
-          <p className="foot-word" aria-hidden="true">imece<i>.</i></p>
-          <div className="foot-row">
-            <span>Herkes biraz, hep birlikte.</span>
-            <span>BLM22441 dönem projesi</span>
+      {pathname === '/' && (
+        <footer className="foot">
+          <div className="wrap">
+            <p className="foot-word" aria-hidden="true">imece<i>.</i></p>
+            <div className="foot-row">
+              <span>Gönüllülük ve sosyal sorumluluk projeleri platformu</span>
+              <span>BLM22441 dönem projesi</span>
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      )}
     </>
   )
 }

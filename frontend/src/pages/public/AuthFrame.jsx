@@ -1,28 +1,39 @@
 import { useState } from 'react'
-import { NavLink } from 'react-router-dom'
+import { motion } from 'motion/react'
+import { NavLink, useLocation } from 'react-router-dom'
+import DotField from '../../components/DotField.jsx'
+import { EXPO_OUT } from '../../motion/easing.js'
 
-const ART_DOTS = 48
+// The art is decoration, not data: the prototype's 12 by 10 field with most seats taken.
+const ART = { cols: 12, rows: 10, filled: 74, seed: 21 }
+const TABS = [['/login', 'Giriş yap'], ['/register', 'Kayıt ol']]
 
 // Login and register share the same two-column frame and tab switch; each page only fills the form.
 export default function AuthFrame({ title, sub, children }) {
+  const { pathname } = useLocation()
   return (
     <div className="auth">
-      <div className="auth-art" aria-hidden="true">
-        <div className="auth-dots">
-          {Array.from({ length: ART_DOTS }, (_, i) => <i key={i} className={i % 5 === 0 ? 'on' : ''} />)}
-        </div>
+      <div className="auth-art enter" aria-hidden="true">
+        <div className="auth-field"><DotField {...ART} aspect={1 / 0.82} /></div>
         <p>Bir nokta da sen ol.<br /><span>Kaldığın yerden devam et.</span></p>
       </div>
-      <div className="auth-box">
-        <nav className="tabs" aria-label="Hesap">
-          <NavLink to="/login" replace>Giriş yap</NavLink>
-          <NavLink to="/register" replace>Kayıt ol</NavLink>
-        </nav>
-        <div>
-          <h1>{title}</h1>
-          <p className="sub">{sub}</p>
+      <div className="auth-main">
+        <div className="auth-box">
+          <nav className="tabs enter" style={{ '--i': 1 }} aria-label="Hesap">
+            {TABS.map(([to, label]) => (
+              <NavLink key={to} to={to} replace>
+                {/* Shared layoutId: the pill slides from the old tab even across the two routes. */}
+                {pathname === to && <motion.span layoutId="auth-pill" className="tab-pill" transition={{ duration: 0.4, ease: EXPO_OUT }} />}
+                <span>{label}</span>
+              </NavLink>
+            ))}
+          </nav>
+          <div className="enter" style={{ '--i': 2 }}>
+            <h1>{title}</h1>
+            <p className="sub">{sub}</p>
+          </div>
+          {children}
         </div>
-        {children}
       </div>
     </div>
   )

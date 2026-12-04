@@ -27,6 +27,11 @@
   /* A surface that stays dark in both themes, so lime text on it stays readable. */
   --ink: #17241C;
   --on-ink: #F1F4EC;
+  --c-cevre: #2F7D4F;
+  --c-egitim: #E9B991;
+  --c-hayvan: #C9DC5C;
+  --c-saglik: #17241C;
+  --c-sosyal: #9CC8AA;
   --shadow: 0 18px 40px -18px rgba(23, 60, 36, .28);
   --focus: #2F7D4F;
   --f-display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
@@ -60,6 +65,8 @@
     --field-muted: #A9C4B1;
     --ink: #1B3A28;
     --on-ink: #E7EDE4;
+    --c-cevre: #6CC08F;
+    --c-saglik: #C9D6CC;
     --shadow: 0 18px 40px -18px rgba(0, 0, 0, .6);
     --focus: #D7E879;
   }

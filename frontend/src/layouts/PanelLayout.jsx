@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext.jsx'
+import { useShellScroll } from '../hooks/useShellScroll.js'
 import UserMenu from './UserMenu.jsx'
 
 const LINKS = {
@@ -47,9 +48,10 @@ function OrgStatusBanner({ user }) {
 
 export default function PanelLayout() {
   const { user } = useAuth()
+  const scrolled = useShellScroll()
   return (
     <>
-      <header className="topbar">
+      <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
         <div className="wrap topbar-in">
           <Link className="logo" to="/" aria-label="imece ana sayfa">imece<i>.</i></Link>
           <UserMenu />

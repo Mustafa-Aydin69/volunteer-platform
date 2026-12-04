@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { homePath } from '../../auth/homePath.js'
 import Alert from '../../components/Alert.jsx'
 import Field from '../../components/Field.jsx'
+import PasswordDots from '../../components/PasswordDots.jsx'
 import { CITIES } from '../../data/cities.js'
 import { usePending } from '../../hooks/usePending.js'
+import { collapse } from '../../motion/easing.js'
 import AuthFrame, { PasswordInput } from './AuthFrame.jsx'
 
 const ROLES = [
@@ -61,16 +64,20 @@ export default function Register() {
           ))}
         </fieldset>
 
-        {isOrg && (
-          <>
-            <Field id="orgName" label="Kuruluş adı">
-              <input id="orgName" className="inp" required maxLength={150} autoComplete="organization" value={form.organizationName} onChange={set('organizationName')} />
-            </Field>
-            <Field id="orgDesc" label="Kısa açıklama" help="İsteğe bağlı. Yönetici başvurunu değerlendirirken okur.">
-              <textarea id="orgDesc" className="inp" rows={2} value={form.organizationDescription} onChange={set('organizationDescription')} />
-            </Field>
-          </>
-        )}
+        <AnimatePresence initial={false}>
+          {isOrg && (
+            <motion.div key="org" {...collapse}>
+              <div className="form">
+                <Field id="orgName" label="Kuruluş adı">
+                  <input id="orgName" className="inp" required maxLength={150} autoComplete="organization" value={form.organizationName} onChange={set('organizationName')} />
+                </Field>
+                <Field id="orgDesc" label="Kısa açıklama" help="İsteğe bağlı. Yönetici başvurunu değerlendirirken okur.">
+                  <textarea id="orgDesc" className="inp" rows={2} value={form.organizationDescription} onChange={set('organizationDescription')} />
+                </Field>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <Field id="fullName" label={isOrg ? 'Yetkili kişinin adı soyadı' : 'Ad soyad'}>
           <input id="fullName" className="inp" required maxLength={100} autoComplete="name" value={form.fullName} onChange={set('fullName')} />
@@ -86,14 +93,15 @@ export default function Register() {
             </select>
           </Field>
         </div>
-        <Field id="regPassword" label="Şifre" help="8 ile 72 karakter arası.">
-          <PasswordInput id="regPassword" autoComplete="new-password" value={form.password} onChange={set('password')} />
+        <Field id="regPassword" label="Şifre">
+          <PasswordInput id="regPassword" describedBy="pwHelp" autoComplete="new-password" value={form.password} onChange={set('password')} />
+          <PasswordDots length={form.password.length} />
         </Field>
 
         <Alert>{error?.message}</Alert>
         <button type="submit" className="btn btn-primary" disabled={pending}>
           {pending && <span className="spin" aria-hidden="true" />}
-          Hesabımı oluştur
+          {isOrg ? 'Kuruluş başvurusunu gönder' : 'Hesabımı oluştur'}
         </button>
       </form>
     </AuthFrame>

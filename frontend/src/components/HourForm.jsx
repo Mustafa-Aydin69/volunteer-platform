@@ -6,6 +6,9 @@ import Alert from './Alert.jsx'
 import Field from './Field.jsx'
 
 const NOTE_MAX = 255
+const MIN_HOURS = 0.5
+const MAX_HOURS = 12
+const HALF_DOTS = MAX_HOURS * 2
 
 // The backend checks all of this too; checking here first gives the message next to the form
 // without a round trip, in the same words.
@@ -37,6 +40,12 @@ export default function HourForm({ applications, log, onSaved, onCancel }) {
   const application = applications.find((a) => String(a.id) === applicationId)
   const maxDate = application && (application.projectEndDate < today ? application.projectEndDate : today)
 
+  const parsed = parseHours(hoursText)
+  const value = Number.isNaN(parsed) ? 0 : parsed
+  const lit = Math.min(HALF_DOTS, Math.max(0, Math.round(value * 2)))
+  // The buttons move in half hours; typing still allows any one-decimal value the backend accepts.
+  const step = (delta) => setHoursText(formatHours(Math.min(MAX_HOURS, Math.max(MIN_HOURS, value + delta))))
+
   const submit = async (event) => {
     event.preventDefault()
     const hours = parseHours(hoursText)
@@ -58,10 +67,18 @@ export default function HourForm({ applications, log, onSaved, onCancel }) {
         <Field id="hourDate" label="Tarih">
           <input id="hourDate" className="inp" type="date" min={application?.projectStartDate} max={maxDate} value={workDate} onChange={(e) => setWorkDate(e.target.value)} />
         </Field>
-        <Field id="hourValue" label="Saat" help="0,5 ile 12 arası">
-          <input id="hourValue" className="inp num" inputMode="decimal" placeholder="2,5" value={hoursText} onChange={(e) => setHoursText(e.target.value)} />
+        <Field id="hourValue" label="Süre">
+          <div className="stepper">
+            <button type="button" onClick={() => step(-0.5)} disabled={value <= MIN_HOURS} aria-label="Yarım saat azalt"><span className="ms" aria-hidden="true">remove</span></button>
+            <input id="hourValue" className="num" inputMode="decimal" placeholder="2,5" value={hoursText} onChange={(e) => setHoursText(e.target.value)} />
+            <button type="button" onClick={() => step(0.5)} disabled={value >= MAX_HOURS} aria-label="Yarım saat artır"><span className="ms" aria-hidden="true">add</span></button>
+          </div>
         </Field>
       </div>
+      <div className="halfdots" aria-hidden="true">
+        {Array.from({ length: HALF_DOTS }, (_, i) => <i key={i} className={i < lit ? 'on pop' : ''} />)}
+      </div>
+      <p className="help">0,5 ile 12 saat arası. Her nokta yarım saat.</p>
       <Field id="hourNote" label="Not" help={`İsteğe bağlı, ${note.length}/${NOTE_MAX}`}>
         <input id="hourNote" className="inp" maxLength={NOTE_MAX} value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>

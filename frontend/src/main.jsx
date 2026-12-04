@@ -7,6 +7,7 @@ import './styles/components.css'
 import './styles/public.css'
 import './styles/auth.css'
 import './styles/panel.css'
+import './styles/motion.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(

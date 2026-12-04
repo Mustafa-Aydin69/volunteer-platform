@@ -33,3 +33,12 @@ export function parseHours(text) {
   const normalized = String(text).trim().replace(',', '.')
   return normalized === '' ? NaN : Number(normalized)
 }
+
+export function initials(fullName) {
+  return fullName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toLocaleUpperCase('tr'))
+    .join('')
+}
