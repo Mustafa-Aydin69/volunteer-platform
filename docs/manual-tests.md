@@ -3386,3 +3386,40 @@ Send-Get 'http://localhost:8080/api/admin/users'
 - [x] Test 7
 - [x] Test 8
 - [x] Test 9
+
+## 15: Profil, şifre değiştirme ve şifremi unuttum
+
+Hazırlık: yerel veritabanında `notification_logs.type` bir MySQL ENUM sütunudur ve `ddl-auto: update`
+yeni değeri eklemez. Bir kez Workbench'te çalıştır:
+
+```sql
+ALTER TABLE imece.notification_logs MODIFY type ENUM('APPLICATION_DECIDED','APPLICATION_RECEIVED',
+  'CERTIFICATE_READY','ORG_DECIDED','PROJECT_CANCELLED','REMINDER','WELCOME','PASSWORD_RESET') NOT NULL;
+```
+
+1. **Profil güncelleme**: giriş yap, sağ üstte adına tıkla. Ad soyad ve şehri değiştirip **Kaydet**.
+   - Beklenen: "Profilin güncellendi" bildirimi, üstteki ad değişir. E-posta alanı kapalıdır.
+2. **Yanlış mevcut şifre**: Hesabım sayfasında yanlış mevcut şifreyle **Şifreyi değiştir**.
+   - Beklenen: "Mevcut şifre hatalı", oturum açık kalır.
+3. **Şifre değiştirme**: iki farklı tarayıcıda giriş yap, birinde şifreyi değiştir.
+   - Beklenen: değiştiren tarayıcı açık kalır; diğeri ilk istekte giriş sayfasına döner.
+4. **Şifremi unuttum**: giriş sayfasında **Şifremi unuttum**, kayıtlı bir e-posta yaz.
+   - Beklenen: genel onay mesajı ve Brevo açıksa "Şifre sıfırlama bağlantın" e-postası.
+5. **Kayıtsız adres**: aynı formu kayıtlı olmayan bir adresle gönder.
+   - Beklenen: 4. adımla aynı mesaj, e-posta gitmez.
+6. **Sıfırlama**: e-postadaki bağlantıyı aç, yeni şifre belirle.
+   - Beklenen: giriş sayfasında "Şifren güncellendi"; yeni şifre çalışır, eskisi çalışmaz.
+7. **Bağlantı tek kullanımlık**: aynı bağlantıyı tekrar kullan.
+   - Beklenen: "Sıfırlama bağlantısı geçersiz ya da süresi dolmuş".
+8. **Tekrar isteme sınırı**: 5 dakika içinde ikinci kez bağlantı iste.
+   - Beklenen: aynı onay mesajı, yeni e-posta gitmez.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
+- [ ] Test 6
+- [ ] Test 7
+- [ ] Test 8
