@@ -12,9 +12,8 @@
 .field { margin: 0; background: var(--field-bg); color: var(--on-field); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 18px; box-shadow: var(--shadow); }
 .field-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--f-mono); font-size: 13px; color: var(--field-muted); }
 .dot-field { display: block; width: 100%; touch-action: pan-y; }
-.field-stats { display: flex; gap: 28px; flex-wrap: wrap; }
-.field-stats b { display: block; font-family: var(--f-display); font-weight: 800; font-size: 44px; line-height: 1; letter-spacing: -.04em; font-stretch: 85%; }
-.field-stats span { font-size: 14px; color: var(--field-muted); }
+.field-count { font-size: 18px; font-weight: 600; color: var(--field-muted); }
+.field-count b { font-family: var(--f-display); font-weight: 800; font-size: 44px; line-height: 1; letter-spacing: -.04em; font-stretch: 85%; color: var(--on-field); }
 
 .sec { padding-block: 24px 72px; }
 .sec-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 28px; }
