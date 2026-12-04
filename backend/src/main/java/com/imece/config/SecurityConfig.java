@@ -41,7 +41,8 @@ public class SecurityConfig {
                 // First layer of authorization: the URL prefix decides the role.
                 // Ownership (is this record yours?) is the second layer, checked in the services.
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login",
+                                "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/projects", "/api/projects/**",
                                 "/api/categories", "/api/stats", "/certificates/**").permitAll()
                         // Spring forwards errors here; blocking it would hide real errors behind 401.
