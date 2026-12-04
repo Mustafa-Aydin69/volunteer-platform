@@ -35,6 +35,8 @@ app:
   # Address the certificate QR codes and links point to. On AWS set PUBLIC_BASE_URL to the
   # public backend address, otherwise phones scanning the QR would try their own localhost.
   public-base-url: ${PUBLIC_BASE_URL:http://localhost:8080}
+  # Address of the web interface, used in password reset links.
+  frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:5173}
   brevo:
     # Never commit the key. Left empty, e-mails are only written to the console, so the app
     # also runs without a Brevo account.

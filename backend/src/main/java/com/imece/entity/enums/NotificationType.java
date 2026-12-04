@@ -7,5 +7,6 @@ public enum NotificationType {
     REMINDER,
     CERTIFICATE_READY,
     ORG_DECIDED,
-    PROJECT_CANCELLED
+    PROJECT_CANCELLED,
+    PASSWORD_RESET
 }

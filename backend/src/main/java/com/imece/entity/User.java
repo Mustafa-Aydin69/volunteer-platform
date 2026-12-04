@@ -11,7 +11,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.CreationTimestamp;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 // "user" is a reserved word in MySQL, so the table name is set explicitly.
 @Entity
@@ -42,6 +44,9 @@ public class User {
     // Users are deactivated instead of deleted, so their history and certificates stay intact.
     @Column(nullable = false)
     private boolean enabled = true;
+
+    // Null until the first change. Tokens issued before this moment are no longer accepted.
+    private Instant passwordChangedAt;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -85,6 +90,17 @@ public class User {
 
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    // Whole seconds, because a JWT stores its issue time that way: a token created right
+    // after the change must not look older than the change itself.
+    public void changePassword(String newPasswordHash, Instant changedAt) {
+        this.passwordHash = newPasswordHash;
+        this.passwordChangedAt = changedAt.truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    public boolean acceptsTokenIssuedAt(Instant issuedAt) {
+        return passwordChangedAt == null || !issuedAt.isBefore(passwordChangedAt);
     }
 
     public Role getRole() {

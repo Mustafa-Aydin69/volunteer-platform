@@ -64,6 +64,23 @@ export function AuthProvider({ children }) {
     return result.user
   }, [applyUser])
 
+  const updateProfile = useCallback(async (data) => {
+    applyUser(await authApi.updateProfile(data))
+  }, [applyUser])
+
+  // The backend invalidates all older tokens, so the new one has to replace ours at once.
+  const changePassword = useCallback(async (data) => {
+    const result = await authApi.changePassword(data)
+    setToken(result.token)
+    applyUser(result.user)
+  }, [applyUser])
+
+  // Drops the session without navigating; used after a password reset, which voids it anyway.
+  const endSession = useCallback(() => {
+    setToken(null)
+    applyUser(null)
+  }, [applyUser])
+
   const logout = useCallback(() => {
     setToken(null)
     applyUser(null)
@@ -71,8 +88,8 @@ export function AuthProvider({ children }) {
   }, [applyUser, navigate])
 
   const value = useMemo(
-    () => ({ user, loading, bootError, retry: loadMe, login, register, logout }),
-    [user, loading, bootError, loadMe, login, register, logout],
+    () => ({ user, loading, bootError, retry: loadMe, login, register, logout, updateProfile, changePassword, endSession }),
+    [user, loading, bootError, loadMe, login, register, logout, updateProfile, changePassword, endSession],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

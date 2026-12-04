@@ -37,9 +37,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith(BEARER_PREFIX)) {
             // The user is reloaded on every request instead of trusting the token alone,
             // so a deactivated account loses access immediately, not when the token expires.
-            jwtService.extractUserId(header.substring(BEARER_PREFIX.length()))
-                    .flatMap(userRepository::findById)
-                    .filter(User::isEnabled)
+            // A token from before the last password change is rejected as well.
+            jwtService.parse(header.substring(BEARER_PREFIX.length()))
+                    .flatMap(claims -> userRepository.findById(claims.userId())
+                            .filter(User::isEnabled)
+                            .filter(user -> user.acceptsTokenIssuedAt(claims.issuedAt())))
                     .ifPresent(this::authenticate);
         }
         filterChain.doFilter(request, response);

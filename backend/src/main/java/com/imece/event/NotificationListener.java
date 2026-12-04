@@ -41,6 +41,17 @@ public class NotificationListener {
                 "İmece'ye hoş geldiniz", "Hoş geldiniz!", paragraphs, null, null));
     }
 
+    @Async
+    @TransactionalEventListener
+    public void onPasswordResetRequested(PasswordResetRequestedEvent event) {
+        notificationService.send(new Notification(
+                event.userId(), event.email(), event.fullName(), NotificationType.PASSWORD_RESET,
+                "Şifre sıfırlama bağlantın", "Şifreni sıfırla",
+                List.of("Hesabın için şifre sıfırlama isteği aldık. Aşağıdaki bağlantı 30 dakika geçerli ve bir kez kullanılabilir.",
+                        "Bu isteği sen yapmadıysan bu e-postayı yok sayabilirsin; şifren değişmez."),
+                "Yeni şifre belirle", event.resetUrl()));
+    }
+
     // Two separate mails: the volunteer gets a receipt, the organization gets a to-do.
     @Async
     @TransactionalEventListener

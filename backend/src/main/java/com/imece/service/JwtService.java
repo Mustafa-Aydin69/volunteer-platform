@@ -2,6 +2,7 @@ package com.imece.service;
 
 import com.imece.config.JwtProperties;
 import com.imece.entity.User;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -42,17 +43,19 @@ public class JwtService {
 
     // Empty for any invalid token (bad signature, expired, malformed): the caller just
     // treats the request as anonymous and Spring Security answers 401 where needed.
-    public Optional<Long> extractUserId(String token) {
+    public Optional<TokenClaims> parse(String token) {
         try {
-            String subject = Jwts.parser()
+            Claims claims = Jwts.parser()
                     .verifyWith(signingKey)
                     .build()
                     .parseSignedClaims(token)
-                    .getPayload()
-                    .getSubject();
-            return Optional.of(Long.valueOf(subject));
+                    .getPayload();
+            return Optional.of(new TokenClaims(Long.valueOf(claims.getSubject()), claims.getIssuedAt().toInstant()));
         } catch (JwtException | IllegalArgumentException ex) {
             return Optional.empty();
         }
+    }
+
+    public record TokenClaims(Long userId, Instant issuedAt) {
     }
 }
