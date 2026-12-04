@@ -3423,3 +3423,23 @@ ALTER TABLE imece.notification_logs MODIFY type ENUM('APPLICATION_DECIDED','APPL
 - [ ] Test 6
 - [ ] Test 7
 - [ ] Test 8
+
+## 16: Ana sayfada belge doğrulama
+
+1. Ana sayfada **Belge doğrula** alanına geçerli bir belge kodu yaz, **Doğrula**.
+   - Beklenen: yeni sekmede belge sayfası açılır.
+2. Aynı kodu küçük harfle ve `IMC-` olmadan yaz.
+   - Beklenen: aynı belge açılır.
+3. `abc` yaz.
+   - Beklenen: sayfadan ayrılmadan biçim uyarısı; yazmaya devam edince uyarı kaybolur.
+4. Biçimi doğru ama kayıtlı olmayan bir kod yaz, örneğin `IMC-222222`.
+   - Beklenen: yeni sekmede "belge bulunamadı" sayfası.
+5. Pencereyi daralt.
+   - Beklenen: açıklama ve form alt alta geçer, taşma olmaz.
+
+### Sonuç
+- [ ] Test 1
+- [ ] Test 2
+- [ ] Test 3
+- [ ] Test 4
+- [ ] Test 5
