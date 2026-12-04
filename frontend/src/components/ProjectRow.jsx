@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { categoryStyle } from '../utils/category.js'
-import { dateParts, formatDate } from '../utils/format.js'
+import { dateParts } from '../utils/format.js'
 
 // Dots stop being readable past a few dozen; bigger quotas fall back to the number alone.
 const MAX_DOTS = 40
@@ -38,7 +38,6 @@ export default function ProjectRow({ project, to }) {
           <span className="cat" style={categoryStyle(project.categoryName)}>{project.categoryName}</span>
           <span>{project.organizationName}</span>
           <span>{project.city}</span>
-          <span className="num">{formatDate(project.startDate)} – {formatDate(project.endDate)}</span>
         </p>
       </div>
       <div className="seatcol">
