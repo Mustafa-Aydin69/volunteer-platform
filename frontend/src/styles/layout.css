@@ -65,5 +65,5 @@
 .foot-word i { font-style: normal; color: var(--primary); }
 .foot-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 14px; margin-top: 24px; }
 
-.user-link { display: flex; align-items: center; gap: 10px; border-radius: 11px; }
+.user-link { display: flex; align-items: center; gap: 10px; border-radius: 11px; text-decoration: none; }
 .user-link:hover .uname { text-decoration: underline; }

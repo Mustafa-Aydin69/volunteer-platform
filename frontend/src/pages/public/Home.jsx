@@ -5,6 +5,7 @@ import AsyncView from '../../components/AsyncView.jsx'
 import DotField from '../../components/DotField.jsx'
 import ProjectRow from '../../components/ProjectRow.jsx'
 import Statement from '../../components/Statement.jsx'
+import VerifyCertificate from '../../components/VerifyCertificate.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
 
 const UPCOMING_COUNT = 4
@@ -135,6 +136,8 @@ export default function Home() {
           </li>
         </ol>
       </section>
+
+      <VerifyCertificate />
 
       <section className="statement">
         {stats.data && <Statement stats={stats.data} />}
