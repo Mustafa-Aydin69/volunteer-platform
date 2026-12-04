@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext.jsx'
 import { homePath } from '../../auth/homePath.js'
 import Alert from '../../components/Alert.jsx'
@@ -30,6 +30,9 @@ export default function Login() {
       {location.state?.expired && (
         <Alert kind="info">Oturumun sona erdi. Devam etmek için tekrar giriş yap.</Alert>
       )}
+      {location.state?.passwordReset && (
+        <Alert kind="ok">Şifren güncellendi. Yeni şifrenle giriş yapabilirsin.</Alert>
+      )}
       <form className="form" onSubmit={submit}>
         <Field id="email" label="E-posta">
           <input id="email" className="inp" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -43,6 +46,7 @@ export default function Login() {
           Giriş yap
         </button>
       </form>
+      <p className="auth-link"><Link to="/forgot-password">Şifremi unuttum</Link></p>
     </AuthFrame>
   )
 }
