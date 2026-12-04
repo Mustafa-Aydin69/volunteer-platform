@@ -64,6 +64,10 @@ select.inp { cursor: pointer; }
   .acts { justify-content: flex-start; }
 }
 
-.account { display: grid; gap: 16px; padding-bottom: 40px; }
+.account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding-bottom: 56px; }
+/* Equal-height cards with both submit buttons on the same line. */
+.account .form { flex: 1; }
+.account .form > .btn { margin-top: auto; }
+@media (max-width: 860px) { .account { grid-template-columns: 1fr; } }
 .auth-link { text-align: center; font-size: 14px; color: var(--muted); }
 .auth-link a { text-decoration: underline; }
