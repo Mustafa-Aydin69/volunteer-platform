@@ -6,11 +6,11 @@ import DotField from '../../components/DotField.jsx'
 import ProjectRow from '../../components/ProjectRow.jsx'
 import Statement from '../../components/Statement.jsx'
 import { useAsync } from '../../hooks/useAsync.js'
-import { formatHours } from '../../utils/format.js'
 
 const UPCOMING_COUNT = 4
 const FIELD_COLS = 16
 const FIELD_ROWS = 7
+const FIELD_DOTS = FIELD_COLS * FIELD_ROWS
 const STEP_DOTS = 7
 
 // The public list comes sorted by the backend's rules; the home page wants the soonest
@@ -22,35 +22,45 @@ function upcoming(projects) {
     .slice(0, UPCOMING_COUNT)
 }
 
-function openSeatsHint(projects) {
-  const open = (projects || []).filter((p) => !p.completed && p.remainingQuota > 0)
-  if (open.length === 0) return 'Yeni projeler yayınlandığında burada yer açılır.'
-  const seats = open.reduce((sum, p) => sum + p.remainingQuota, 0)
-  return `${open.length} projede ${seats} yer seni bekliyor.`
+// Seat totals of the projects that have not ended yet; the card draws these, not user counts.
+function seatTotals(projects) {
+  const current = projects.filter((p) => !p.completed)
+  const open = current.filter((p) => p.remainingQuota > 0)
+  return {
+    quota: current.reduce((sum, p) => sum + p.quota, 0),
+    approved: current.reduce((sum, p) => sum + p.approvedCount, 0),
+    openProjects: open.length,
+    openSeats: open.reduce((sum, p) => sum + p.remainingQuota, 0),
+  }
 }
 
-function StatsField({ stats, projects }) {
+function openSeatsHint(totals) {
+  if (!totals) return ''
+  if (totals.openProjects === 0) return 'Yeni projeler yayınlandığında burada yer açılır.'
+  return `${totals.openProjects} projede ${totals.openSeats} yer seni bekliyor.`
+}
+
+function SeatField({ projects }) {
   // Joining is only a gesture on this card: it fills one dot and points to the project list.
   const [joinedAt, setJoinedAt] = useState(0)
   const join = () => setJoinedAt((at) => at || performance.now())
+  const totals = projects && seatTotals(projects)
+  // With more seats than dots, one dot can no longer be one seat, so the field shows the filled share.
+  const scaled = totals && totals.quota > FIELD_DOTS
+  const filled = !totals ? 0 : scaled ? Math.round((totals.approved / totals.quota) * FIELD_DOTS) : totals.approved
 
   return (
     <figure className="field enter" style={{ '--i': 4 }}>
       <div className="field-top">
-        <span>İmece bugüne kadar</span>
-        <span>Her nokta bir gönüllü</span>
+        <span>Yaklaşan projeler</span>
+        <span>{scaled ? 'Noktalar doluluk oranı' : 'Her nokta bir gönüllü yeri'}</span>
       </div>
-      <DotField
-        cols={FIELD_COLS} rows={FIELD_ROWS} joinedAt={joinedAt} onClick={join}
-        filled={Math.min(stats?.volunteerCount ?? 0, FIELD_COLS * FIELD_ROWS)}
-      />
-      <div className="field-stats">
-        <div><b className="num">{stats ? stats.volunteerCount : '–'}</b><span>gönüllü</span></div>
-        <div><b className="num">{stats ? stats.organizationCount : '–'}</b><span>kuruluş</span></div>
-        <div><b className="num">{stats ? formatHours(stats.totalApprovedHours) : '–'}</b><span>onaylı saat</span></div>
-      </div>
+      <DotField cols={FIELD_COLS} rows={FIELD_ROWS} joinedAt={joinedAt} onClick={join} filled={filled} />
       <figcaption className="field-foot">
-        <p aria-live="polite">{joinedAt ? 'Bu nokta senin. Şimdi sana uyan projeyi seç.' : openSeatsHint(projects)}</p>
+        <div>
+          <p className="field-count"><b className="num">{totals ? totals.approved : '–'}</b> / <span className="num">{totals ? totals.quota : '–'}</span> yer dolu</p>
+          <p aria-live="polite">{joinedAt ? 'Bu nokta senin. Şimdi sana uyan projeyi seç.' : openSeatsHint(totals)}</p>
+        </div>
         {joinedAt ? (
           <Link className="btn btn-lime btn-sm" to="/projects">Projeleri gör <span className="ms" aria-hidden="true">arrow_forward</span></Link>
         ) : (
@@ -76,12 +86,12 @@ export default function Home() {
             <Link className="link" to="/register?role=ORGANIZATION">Kuruluşunu kaydet <span className="ms" aria-hidden="true">arrow_outward</span></Link>
           </div>
         </div>
-        <StatsField stats={stats.data} projects={projects.data} />
+        <SeatField projects={projects.data} />
       </section>
 
       <section className="sec">
         <div className="sec-head enter" style={{ '--i': 5 }}>
-          <h2>Yaklaşan projeler</h2>
+          <h2>Bu ay el bekleyenler</h2>
           <Link className="link" to="/projects">Tüm projeler <span className="ms" aria-hidden="true">arrow_outward</span></Link>
         </div>
         <AsyncView state={projects}>
