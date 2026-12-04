@@ -63,3 +63,7 @@ select.inp { cursor: pointer; }
   .item { grid-template-columns: minmax(0, 1fr); }
   .acts { justify-content: flex-start; }
 }
+
+.account { display: grid; gap: 16px; padding-bottom: 40px; }
+.auth-link { text-align: center; font-size: 14px; color: var(--muted); }
+.auth-link a { text-decoration: underline; }
