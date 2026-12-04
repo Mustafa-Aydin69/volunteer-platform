@@ -3,6 +3,7 @@ package com.imece.service;
 import com.imece.dto.AuthResponse;
 import com.imece.dto.LoginRequest;
 import com.imece.dto.RegisterRequest;
+import com.imece.dto.UpdateProfileRequest;
 import com.imece.dto.UserResponse;
 import com.imece.entity.Organization;
 import com.imece.entity.User;
@@ -107,6 +108,15 @@ public class AuthService {
     public UserResponse getCurrentUser(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı"));
+        return toUserResponse(user);
+    }
+
+    @Transactional
+    public UserResponse updateProfile(Long userId, UpdateProfileRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Kullanıcı bulunamadı"));
+        user.setFullName(request.fullName().trim());
+        user.setCity(request.city().trim());
         return toUserResponse(user);
     }
 
