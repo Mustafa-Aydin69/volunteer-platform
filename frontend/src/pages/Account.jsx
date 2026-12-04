@@ -24,7 +24,7 @@ function ProfileForm() {
   }
 
   return (
-    <section className="panel narrow">
+    <section className="panel">
       <h2>Profil</h2>
       <form className="form" onSubmit={submit}>
         <Field id="accEmail" label="E-posta" help="E-posta adresi değiştirilemez.">
@@ -65,7 +65,7 @@ function PasswordForm() {
   }
 
   return (
-    <section className="panel narrow">
+    <section className="panel">
       <h2>Şifre değiştir</h2>
       <form className="form" onSubmit={submit}>
         <Field id="curPassword" label="Mevcut şifre">
